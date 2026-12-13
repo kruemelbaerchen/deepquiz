@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>DeepQuiz · Who really knows you?</title>
+<meta name="description" content="Deep questions, spicy questions. Find out who really knows you.">
+<!-- Link preview card in WhatsApp & co. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DeepQuiz">
+<meta property="og:title" content="DeepQuiz · Who really knows you?">
+<meta property="og:description" content="Deep questions, spicy questions. Find out who really knows you.">
+<meta property="og:url" content="https://deepquiz.app/">
+<meta property="og:image" content="https://deepquiz.app/icon-512.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#13102a">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -136,6 +144,14 @@
   .fbrow .lbl{color:var(--muted);} .fbrow b{color:var(--text); font-weight:700;}
   .fbrow.them{border-color:rgba(76,227,164,.45); background:rgba(76,227,164,.07);}
   @media (max-width:430px){ body{padding:0;} .phone{width:100%; height:100vh; height:100dvh; max-height:none; border-radius:0; box-shadow:none;} }
+  /* Short screens (a phone held sideways): the framed card plus body padding was taller
+     than the viewport, so the page itself scrolled. Use the full height instead. */
+  @media (max-height:560px){ body{padding:0;} .phone{height:100vh; height:100dvh; max-height:none; border-radius:0; box-shadow:none;} }
+  /* Installed on an iPhone the page runs under the status bar and the home indicator
+     (viewport-fit=cover). Keep the logo and the bottom button clear of both; env() is 0
+     everywhere else, so nothing moves on other devices. */
+  .topbar{padding-top:max(16px, env(safe-area-inset-top));}
+  .screen{padding-bottom:max(22px, env(safe-area-inset-bottom));}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -600,21 +616,44 @@ async function loadMe(user){
   const {data}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
   if(!data){me={id:user.id,username:null,needsProfile:true};return;}
   const {data:ans}=await sb.from('self_answers').select('question_id').eq('user_id',user.id);
-  me={id:data.id,username:data.username,answered:new Set((ans||[]).map(a=>a.question_id))};
+  me={id:data.id,username:data.username,answered:new Set((ans||[]).map(a=>a.question_id)),mustChangePw:!!data.must_change_pw};
 }
 function validChallenge(ch){return !!ch&&typeof ch.id==='string'&&typeof ch.n==='string'&&Array.isArray(ch.q)&&Array.isArray(ch.a)&&ch.q.length===ROUND_Q&&ch.a.length===ROUND_Q&&ch.q.every(id=>QBYID[id]);}
 function route(){
   topRight();
   const h=location.hash||'';
   if(me&&me.needsProfile)return screenUsername();
+  if(me&&me.mustChangePw)return passwordScreen(true); // temporary password: nothing else until it is replaced
   const cm=h.match(/^#c=(.+)$/);
   if(cm){let ch=null;try{ch=dec(cm[1]);}catch(e){}if(validChallenge(ch))return routeChallenge(ch);}
-  const dm=h.match(/^#d=([0-9a-fA-F-]{36})$/); // deep link straight into a duel (nudge messages)
-  if(dm){if(me&&me.username){location.hash='';return openDuel(dm[1]);}pendingDuel=dm[1];return authScreen();}
+  // Deep links straight into a duel. Nudges send #vs=<sender> (readable in a chat);
+  // #d=<duel id> is the older form and keeps working for links already sent.
+  const dm=h.match(/^#d=([0-9a-fA-F-]{36})$/), vm=h.match(/^#vs=(.+)$/);
+  if(dm||vm){const x=dm?dm[1]:'vs:'+vm[1];
+    if(me&&me.username){clearHash();return openPending(x);}
+    pendingDuel=x;return authScreen();}
   if(me&&me.username)return home();
   authScreen();
 }
 window.addEventListener('hashchange',route);
+// Drops the hash without firing hashchange (which would re-route to the home screen
+// while the duel is still loading).
+function clearHash(){history.replaceState(null,'',location.pathname+location.search);}
+function openPending(x){return x.startsWith('vs:')?openDuelVs(x.slice(3)):openDuel(x);}
+// WhatsApp cannot hide a URL behind link text, so the link itself has to read well:
+// deepquiz.app/#vs=David instead of a 36-character id. The name is matched against
+// the opener's own opponents, ignoring case, spaces and punctuation.
+function slugName(n){return encodeURIComponent(String(n||'').trim().replace(/\s+/g,'-'));}
+function normName(n){return String(n||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');}
+async function openDuelVs(slug){
+  let name=slug;try{name=decodeURIComponent(slug);}catch(e){}
+  spin();await buildOpp();
+  const want=normName(name);
+  const hits=OPP.map((g,i)=>({g,i})).filter(x=>want?normName(x.g.name)===want:slugName(x.g.name)===slug);
+  if(!hits.length){toast('Couldn’t find a duel with '+name.replace(/-/g,' ')+'.');return home();}
+  const best=hits.find(x=>x.g.kind==='turn')||hits.find(x=>x.g.active)||hits[0];
+  return best.g.active?openDuel(best.g.active.id):opponentScreen(best.i);
+}
 function goHome(){pendingChallenge=null;pendingPlayUser=null;pendingDuel=null;location.hash='';route();}
 
 // ---------- AUTH ----------
@@ -631,7 +670,9 @@ function authScreen(){
     <div class="footer-btn stack">
       <button class="btn" id="authBtn">${signup?'Create account':'Log in'}</button>
       <button class="btn ghost" id="toggleBtn">${signup?'I already have an account':'Create a new account'}</button>
-      <p class="hint">All you need is a username and a password.</p></div>`;
+      ${signup?`<p class="hint">All you need is a username and a password.</p>`
+        :`<p class="hint"><a id="forgotLink" style="cursor:pointer;text-decoration:underline">Forgot your password?</a></p>`}</div>`;
+  if(!signup)document.getElementById('forgotLink').onclick=forgotScreen;
   document.getElementById('authBtn').onclick=signup?doSignup:doLogin;
   document.getElementById('toggleBtn').onclick=()=>{authMode=signup?'login':'signup';authScreen();};
 }
@@ -652,7 +693,7 @@ async function doSignup(){
   if(pErr){busy('authBtn',false);return setErr(pErr.code==='23505'?'That username is taken. Try another one.':pErr.message);}
   me={id:data.user.id,username,answered:new Set()};
   if(pendingChallenge)return finalizeChallenge();
-  if(pendingDuel){const x=pendingDuel;pendingDuel=null;location.hash='';return openDuel(x);}
+  if(pendingDuel){const x=pendingDuel;pendingDuel=null;clearHash();return openPending(x);}
   route();
 }
 // The hidden login address is derived from a name, which used to be the display
@@ -676,9 +717,62 @@ async function doLogin(){
   const {data,error}=await sb.auth.signInWithPassword({email,password});
   if(error){busy('authBtn',false);return setErr('Wrong username or password.');}
   await loadMe(data.user);
+  afterAuth();
+}
+// Where a freshly logged-in player goes. A temporary password has to be replaced first.
+function afterAuth(){
+  if(me&&me.mustChangePw)return passwordScreen(true);
   if(pendingChallenge)return finalizeChallenge();
-  if(pendingDuel){const x=pendingDuel;pendingDuel=null;location.hash='';return openDuel(x);}
+  if(pendingDuel){const x=pendingDuel;pendingDuel=null;clearHash();return openPending(x);}
   route();
+}
+// ---------- PASSWORDS ----------
+// There are no email addresses, so nobody can be sent a reset link. The person running
+// the app sets a temporary password (backend/schema_v8_password_reset.sql), which also
+// sets profiles.must_change_pw; the player then has to choose a new one right after
+// logging in, so the temporary one stops working.
+const ADMIN_NAME='David';
+function forgotScreen(){
+  const typed=val('username');topRight();
+  screen.innerHTML=`<div class="mt2"><h2>Forgot your password?</h2>
+    <p class="sub mt" style="margin-bottom:16px">DeepQuiz doesn’t know your email address, so it can’t send you a reset link. ${ADMIN_NAME} can give you a temporary password. Send him your username, log in with the password he gives you, and you’ll be asked to choose a new one.</p>
+    <input class="field" id="username" maxlength="24" placeholder="Your username" autocomplete="off"></div>
+    <div class="err" id="autherr"></div>
+    <div class="footer-btn stack"><button class="btn" id="fgBtn">Message ${ADMIN_NAME}</button>
+      <button class="btn ghost" onclick="authScreen()">Back</button></div>`;
+  document.getElementById('username').value=typed;
+  document.getElementById('fgBtn').onclick=()=>{const n=val('username');setErr('');
+    if(!n)return setErr('Enter your username first.');
+    shareOut(`I forgot my DeepQuiz password. My username is ${n}. Can you give me a temporary one?`);};
+}
+function passwordScreen(forced){
+  topRight();
+  screen.innerHTML=`<div class="mt2"><h2>${forced?'Choose a new password':'Change your password'}</h2>
+    <p class="sub mt" style="margin-bottom:16px">${forced?'You logged in with a temporary password. Replace it with one that only you know.':'The new password replaces your current one right away.'}</p>
+    <div class="stack">
+      <input class="field" id="pw1" type="password" placeholder="New password (at least 6 characters)" autocomplete="new-password">
+      <input class="field" id="pw2" type="password" placeholder="Repeat the new password" autocomplete="new-password"></div></div>
+    <div class="err" id="autherr"></div>
+    <div class="footer-btn stack"><button class="btn" id="pwBtn">Save password</button>
+      ${forced?'':`<button class="btn ghost" onclick="goHome()">Back</button>`}</div>`;
+  document.getElementById('pwBtn').onclick=savePassword;
+}
+async function savePassword(){
+  const a=val('pw1'),b=val('pw2');setErr('');
+  if(a.length<6)return setErr('Password must be at least 6 characters.');
+  if(a!==b)return setErr('The two passwords don’t match.');
+  busy('pwBtn',true);
+  const {error}=await sb.auth.updateUser({password:a});
+  if(error){busy('pwBtn',false);
+    return setErr(/different from the old/i.test(error.message)?'That is your current password. Choose a different one.':'Couldn’t save. Try again.');}
+  if(me.mustChangePw){
+    // If clearing the flag fails the new password is still saved; the player is simply
+    // asked once more at the next login. Blocking here would leave them stuck.
+    await sb.from('profiles').update({must_change_pw:false}).eq('id',me.id);
+    me.mustChangePw=false;
+  }
+  toast('Password changed.');
+  afterAuth();
 }
 async function doLogout(){await sb.auth.signOut();me=null;pendingChallenge=null;pendingPlayUser=null;pendingDuel=null;authMode='login';location.hash='';route();}
 function screenUsername(){
@@ -762,7 +856,8 @@ async function home(){
     <div class="footer-btn stack">
       <button class="btn" onclick="challengeScreen()">⚔️ Challenge a friend</button>
       <button class="btn secondary" onclick="leaderboard()">🏆 Who knows me best</button></div>
-    ${installHint()}`;
+    ${installHint()}
+    <p class="hint"><a onclick="passwordScreen(false)" style="cursor:pointer;text-decoration:underline">Change password</a></p>`;
 }
 
 // per-person overview: head-to-head, current duel, full history
@@ -1232,7 +1327,7 @@ function seenNo(){const k='dq_seen_'+D.id+'_'+me.id;let v=window._seen[k]||0;try
 function markSeen(n){const k='dq_seen_'+D.id+'_'+me.id;window._seen[k]=Math.max(window._seen[k]||0,n);try{if((+localStorage.getItem(k)||0)<n)localStorage.setItem(k,n);}catch(e){}}
 // one share pipe for everything: native share sheet if available, else WhatsApp web link
 function shareOut(msg){if(navigator.share)navigator.share({text:msg}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');}
-function nudge(){shareOut(`It’s your turn in our DeepQuiz duel 👀 ${baseUrl()}#d=${D.id}`);}
+function nudge(){shareOut(`It’s your turn in our DeepQuiz duel 👀\n${baseUrl()}#vs=${slugName(me.username)}`);}
 // quote the opponent's answer into WhatsApp — the conversation happens in the chat
 function shareAnswer(qid,roundNo){
   const r=RND.find(x=>x.round_no===roundNo);if(!r)return;
