@@ -137,6 +137,22 @@
   /* tinted label bars: text is lightened here, the saturated accents drop under 4.5:1 on them */
   .modebar.self{background:rgba(124,196,255,.14); color:#9fd2ff; border:1px solid rgba(124,196,255,.42);}
   .modebar.guess{background:rgba(255,95,150,.14); color:#ff92b8; border:1px solid rgba(255,95,150,.42);}
+  /* Question screens. Two modes that must never be confused: answering about yourself
+     (blue) and guessing the other person (amber). The mode colours the label, the
+     progress bar and the answer buttons, so the difference is visible before reading. */
+  .qmode{--m:var(--blue); --m-rgb:124,196,255;}
+  .qmode.guess{--m:var(--gold); --m-rgb:255,204,77;}
+  .qmode .prog span.done{background:rgba(var(--m-rgb),.45);} .qmode .prog span.cur{background:var(--m);}
+  .qlabel{font-weight:800; font-size:16px; letter-spacing:.2px; color:var(--m); margin:6px 0 8px;}
+  .qmode .opt{border-color:rgba(var(--m-rgb),.55); background:rgba(var(--m-rgb),.12);}
+  .qmode .opt:hover{border-color:var(--m);}
+  .qmode .slider-val{color:var(--m);}
+  .qmode input[type=range]{background:rgba(var(--m-rgb),.4);} /* a plain track: the old blue-to-pink gradient suggested a meaning the two ends don't have */
+  .qmode input[type=range]::-webkit-slider-thumb{border-color:var(--m);}
+  .qmode input[type=range]::-moz-range-thumb{border-color:var(--m);}
+  .yousaid{font-size:13px; color:var(--muted); margin-top:16px; text-align:center;} .yousaid b{color:var(--blue);}
+  .qfoot{margin-top:auto; padding-top:18px; display:flex; align-items:center; justify-content:space-between;}
+  .qfoot .qshare{margin-left:0;}
   .fbig{font-size:52px; text-align:center; margin:8px 0 2px;}
   .fbverdict{text-align:center; font-weight:800; font-size:22px; margin-bottom:16px;}
   .fbverdict.ok{color:var(--green);} .fbverdict.part{color:var(--yellow);} .fbverdict.no{color:var(--red);}
@@ -1028,10 +1044,7 @@ async function setupLink(){ // link questions = round 1, so warmup/personal only
   const ids=shuffle(pickPool(1,new Set(),soft,false)).slice(0,ROUND_Q);
   SU={ids,idx:0,answers:[]};suRender();}
 function suRender(){const q=QBYID[SU.ids[SU.idx]],meta=lvlMeta(q.lvl);SU.await=true;$top.textContent=`Your challenge · ${SU.idx+1}/${SU.ids.length}`;
-  const prog=SU.ids.map((_,i)=>`<span class="${i<SU.idx?'done':i===SU.idx?'cur':''}"></span>`).join('');
-  screen.innerHTML=`<div class="prog">${prog}</div><div class="qhead"><span class="pill l${q.lvl}">${meta.emoji} ${meta.name}</span><span class="qshare" onclick="shareQuestion('${q.id}')" title="Share this question">📤</span></div>
-    <div class="who">Answer honestly. Your friends will try to guess this:</div><div class="qtext">${esc(q.label)}</div>
-    <div id="body">${inputHTML(q,'su')}</div>`;}
+  screen.innerHTML=qScreen({q,mode:'self',handler:'su',idx:SU.idx,total:SU.ids.length});}
 async function suAnswer(v){if(!SU||!SU.await)return;SU.await=false;
   SU.answers[SU.idx]=v;const qid=SU.ids[SU.idx];await sb.from('self_answers').upsert({user_id:me.id,question_id:qid,answer:v});if(me.answered)me.answered.add(qid);
   if(SU.idx<SU.ids.length-1){SU.idx++;suRender();}else linkReady();}
@@ -1131,18 +1144,13 @@ function gpRender(){
   $top.textContent=`Round 1 · ${GP.idx+1}/${ROUND_Q}`;
   if(GP.fb){
     GP.await={k:'fb'};
-    screen.innerHTML=`${fbHTML(q,GP.fb.guess,GP.fb.actual,GP.ch.n)}
+    screen.innerHTML=`${fbHTML(q,GP.fb.guess,GP.fb.actual,GP.ch.n,GP.idx)}
       <div class="footer-btn"><button class="btn" onclick="gpFbNext()">${GP.idx<ROUND_Q-1?'Next question':'See my score'}</button></div>`;
     return;
   }
   const self=GP.phase==='self';
   GP.await={k:self?'self':'guess'};
-  const bar=self?`<div class="modebar self">✍️ ABOUT YOU</div>`:`<div class="modebar guess">🎯 GUESS ${esc(GP.ch.n.toUpperCase())}</div>`;
-  const chip=self?'':`<div class="yourchip">🫵 You said: <b>${esc(answerText(q,GP.selfA[GP.idx]))}</b></div>`;
-  const who=self?'Answer honestly about yourself:':`How did <b>${esc(GP.ch.n)}</b> answer this?`;
-  screen.innerHTML=`${bar}<div class="qhead"><span class="pill l${q.lvl}">${meta.emoji} ${meta.name}</span><span class="qshare" onclick="shareQuestion('${q.id}')" title="Share this question">📤</span></div>
-    ${chip}<div class="who">${who}</div><div class="qtext">${esc(q.label)}</div>
-    <div id="body">${inputHTML(q,self?'gpself':'gpguess')}</div>`;
+  screen.innerHTML=qScreen({q,mode:self?'self':'guess',name:GP.ch.n,said:self?null:GP.selfA[GP.idx],handler:self?'gpself':'gpguess',idx:GP.idx,total:ROUND_Q});
 }
 function gpSelf(v){if(!GP||!GP.await||GP.await.k!=='self')return;GP.await=null;
   GP.selfA[GP.idx]=v;gpSave();GP.phase='guess';gpRender();}
@@ -1208,11 +1216,12 @@ function roundStage(r){
   if(!full(r[S+'_guesses']))return {stage:'s_guess',turn:S,S,T};
   return {stage:'done',turn:null,S,T};
 }
-function fbHTML(q,guessV,actualV,oppN){
+function fbHTML(q,guessV,actualV,oppN,idx){
   const s=scoreOne(q,guessV,actualV),ok=s>=1,part=s>0&&s<1;
   const cls=ok?'ok':part?'part':'no',ic=ok?'✅':part?'😬':'❌',verdict=ok?'Spot on!':part?'So close!':'Not quite';
-  return `<div class="modebar guess">🎯 GUESS ${esc((oppN||'').toUpperCase())}</div>
-    <div class="qtext" style="font-size:19px; margin-bottom:16px">${esc(q.label)}</div>
+  return `<div class="qmode guess">${progHTML(idx,ROUND_Q)}
+    <div class="qlabel">Guess ${esc(oppN)}</div>
+    <div class="qtext" style="font-size:19px; margin-bottom:16px">${esc(q.label)}</div></div>
     <div class="fbig">${ic}</div><div class="fbverdict ${cls}">${verdict}</div>
     <div class="fbrow them"><span class="lbl">${esc(oppN)} answered</span><b>${esc(answerText(q,actualV))}</b><span class="qshare" onclick="shareFb('${q.id}',${actualV})" title="Quote this in WhatsApp">📤</span></div>
     <div class="fbrow"><span class="lbl">You guessed</span><b>${esc(answerText(q,guessV))}</b></div>`;
@@ -1305,19 +1314,14 @@ function dgRender(){
   // (second click on the already-replaced button) is dropped instead of skipping a question.
   if(DG.fb){
     DG.await={k:'fb'};
-    screen.innerHTML=`${duelHeader()}${fbHTML(q,DG.fb.guess,DG.fb.actual,oppName)}
+    screen.innerHTML=`${fbHTML(q,DG.fb.guess,DG.fb.actual,oppName,DG.idx)}
       <div class="footer-btn"><button class="btn" onclick="dgFbNext()">${DG.idx<ROUND_Q-1?'Next question':'See the round result'}</button></div>`;
     return;
   }
   const self=DG.phase==='self';
   DG.await={k:self?'self':'guess'};
-  const bar=self?`<div class="modebar self">✍️ ABOUT YOU</div>`:`<div class="modebar guess">🎯 GUESS ${esc(oppName.toUpperCase())}</div>`;
-  const chip=self?'':`<div class="yourchip">🫵 You said: <b>${esc(answerText(q,DG.selfA[DG.idx]))}</b></div>`;
-  const who=self?'Answer honestly about yourself:':`How did <b>${esc(oppName)}</b> answer this?`;
-  screen.innerHTML=`${duelHeader()}${bar}
-    <div class="qhead"><span class="pill l${q.lvl}">${meta.emoji} ${meta.name}</span><span class="qshare" onclick="shareQuestion('${q.id}')" title="Share this question">📤</span></div>
-    ${chip}<div class="who">${who}</div><div class="qtext">${esc(q.label)}</div>
-    <div id="body">${inputHTML(q,self?'dgself':'dgguess')}</div>`;
+  // No scoreboard here: it cannot change during a turn and it pushed the question down.
+  screen.innerHTML=qScreen({q,mode:self?'self':'guess',name:oppName,said:self?null:DG.selfA[DG.idx],handler:self?'dgself':'dgguess',idx:DG.idx,total:ROUND_Q});
 }
 async function dgSelf(v){if(!DG||!DG.await||DG.await.k!=='self')return;DG.await=null;
   DG.selfA[DG.idx]=v;
@@ -1491,6 +1495,19 @@ async function leaderboard(){
 }
 
 // ---------- shared input ----------
+// One layout for every question screen: progress, one coloured line that says whose
+// answer is wanted, the question, the answers. Everything else sits quietly below.
+function progHTML(idx,total){return `<div class="prog">${Array.from({length:total},(_,i)=>`<span class="${i<idx?'done':i===idx?'cur':''}"></span>`).join('')}</div>`;}
+function qScreen({q,mode,name,said,handler,idx,total}){
+  const meta=lvlMeta(q.lvl);
+  return `<div class="qmode ${mode}">${progHTML(idx,total)}
+      <div class="qlabel">${mode==='self'?'About you':'Guess '+esc(name)}</div>
+      <div class="qtext">${esc(q.label)}</div>
+      <div id="body">${inputHTML(q,handler)}</div>
+      ${said!=null?`<div class="yousaid">You said: <b>${esc(answerText(q,said))}</b></div>`:''}
+    </div>
+    <div class="qfoot"><span class="pill l${q.lvl}">${meta.emoji} ${meta.name}</span><span class="qshare" onclick="shareQuestion('${q.id}')" title="Share this question">📤</span></div>`;
+}
 function inputHTML(q,h){
   if(q.fmt==='binary')return `<div class="binary">${q.options.map((o,i)=>`<button class="opt" data-i="${i}" onclick="onPick('${h}',${i})">${esc(o)}</button>`).join('')}</div>`;
   if(q.fmt==='mc')return `<div class="options">${q.options.map((o,i)=>`<button class="opt" data-i="${i}" onclick="onPick('${h}',${i})">${esc(o)}</button>`).join('')}</div>`;
