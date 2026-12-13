@@ -606,7 +606,7 @@ function nameTint(n){const h=hueFor(n);return `hsl(${h} 85% 74%)`;}
 // Default auth mode is LOGIN (most visitors already have an account by now).
 // Exception: guests arriving via an invite link get signup (set in gpResult) — they're new.
 let me=null, authMode='login', pendingPlayUser=null;
-let D=null,RND=[],DG=null,myRole=null,oppId=null,oppName=null,playRound=null,recentOpps=[],GP=null,pendingChallenge=null,pendingDuel=null,OPP=[],showPast=false;
+let D=null,RND=[],DG=null,myRole=null,oppId=null,oppName=null,playRound=null,recentOpps=[],GP=null,pendingChallenge=null,pendingDuel=null,OPP=[],showPast=false,showQuiet=false;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window._instEvt=e;});
 
 async function init(){
@@ -804,19 +804,38 @@ async function buildOpp(){
     let g=groups[oid];if(!g){g=groups[oid]={oid,name:oname,duels:[],w:0,l:0,dr:0,active:null};OPP.push(g);}
     g.duels.push(d);
     if(d.status==='active'){if(!g.active)g.active=d;}
-    else if(d.winner===me.id)g.w++;else if(d.winner)g.l++;else g.dr++;});
-  // Three buckets so the actionable duels are never buried. A long list of people
-  // you're waiting on makes the app feel dead, and past opponents don't belong in a
-  // list of duels at all, so they sit behind a toggle.
+    else if(d.winner===me.id)g.w++;else if(d.winner)g.l++;else if(!endedEarly(d))g.dr++;});
+  // Buckets so the actionable duels are never buried. A long list of people you're
+  // waiting on makes the app feel dead, so duels nobody has touched for QUIET_DAYS
+  // drop into "Gone quiet" (unless it is your turn: then you can do something about
+  // it). Past opponents don't belong in a list of duels at all; both sit behind toggles.
   OPP.forEach(g=>{
     if(!g.active){g.kind='past';return;}
     const meA=g.active.a===me.id,myR=meA?'a':'b';
     const rs=canonRounds(byDuel[g.active.id]||[]),cur=rs[rs.length-1];
     let turn=cur?roundStage(cur).turn:myR;
     if(cur&&turn==null)turn=starterRole(cur.round_no+1); // round resolved, next not created yet → next starter acts
-    g.kind=turn===myR?'turn':'waiting';
+    g.idle=idleDays(g.active,byDuel[g.active.id]);g.quiet=g.idle>=QUIET_DAYS;
+    g.kind=turn===myR?'turn':(g.quiet?'quiet':'waiting');
     g.score=`${meA?g.active.wins_a:g.active.wins_b}–${meA?g.active.wins_b:g.active.wins_a}`;
   });
+}
+// A duel has gone quiet when nobody has made a move for QUIET_DAYS. Derived from
+// timestamps only, so nothing has to be cleaned up and a single move wakes it again.
+const QUIET_DAYS=14;
+function idleDays(d,rounds){
+  const ts=[d.updated_at,d.created_at,...(rounds||[]).map(r=>r.created_at)].filter(Boolean).map(t=>new Date(t).getTime());
+  return ts.length?Math.floor((Date.now()-Math.max(...ts))/864e5):0;
+}
+function idleText(n){return n<60?`${n} days`:`${Math.floor(n/30)} months`;} // rounded down, so "for N months" is never an overstatement
+// "Start over" ends a duel before anyone reached WIN_TARGET. That is neither a win nor
+// a draw, and must never be shown as one.
+function endedEarly(d){return d.status==='finished'&&!d.winner&&Math.max(d.wins_a||0,d.wins_b||0)<WIN_TARGET;}
+function resultBadge(d,myW,opW){
+  return d.winner===me.id?`<span class="badge won">Won ${myW}-${opW}</span>`
+    :d.winner?`<span class="badge lost">Lost ${myW}-${opW}</span>`
+    :endedEarly(d)?`<span class="badge draw">Ended early ${myW}-${opW}</span>`
+    :`<span class="badge draw">Draw ${myW}-${opW}</span>`;
 }
 async function backToOpponent(){
   if(!oppId)return goHome();
@@ -834,21 +853,24 @@ async function home(){
   const row=(g,i,badge,sub,go)=>`<div class="duel-row" onclick="${go||`opponentScreen(${i})`}">${spine(g.name)}
     <div class="meta"><div class="t">${esc(g.name)}</div><div class="s">${sub}</div></div>${badge}</div>`;
   const mine=OPP.map((g,i)=>({g,i}));
-  const turn=mine.filter(x=>x.g.kind==='turn'), waiting=mine.filter(x=>x.g.kind==='waiting'), past=mine.filter(x=>x.g.kind==='past');
+  const turn=mine.filter(x=>x.g.kind==='turn'), waiting=mine.filter(x=>x.g.kind==='waiting'), quiet=mine.filter(x=>x.g.kind==='quiet'), past=mine.filter(x=>x.g.kind==='past');
   let body='';
   if(turn.length)body+=`<div class="section-t">Your turn (${turn.length})</div>`
-    +turn.map(({g,i})=>row(g,i,'<span class="badge turn">Play</span>',`${g.score} · first to ${WIN_TARGET}`,`openDuel('${g.active.id}')`)).join('');
+    +turn.map(({g,i})=>row(g,i,'<span class="badge turn">Play</span>',g.quiet?`${g.score} · no move for ${idleText(g.idle)}`:`${g.score} · first to ${WIN_TARGET}`,`openDuel('${g.active.id}')`)).join('');
   if(waiting.length)body+=`<div class="section-t">Waiting for them (${waiting.length})</div>`
     +waiting.map(({g,i})=>row(g,i,'<span class="badge wait">Waiting</span>',`${g.score} · first to ${WIN_TARGET}`)).join('');
-  if(!turn.length)body+=waiting.length
+  if(!turn.length)body+=(waiting.length||quiet.length)
     ?`<p class="sub" style="margin-top:12px">Nothing to play right now. Give someone a nudge, or start a new duel.</p>`
     :`<p class="sub" style="margin-top:12px">No duels running. Challenge someone below 👇</p>`;
+  if(quiet.length){
+    body+=`<div class="section-t" style="cursor:pointer" onclick="showQuiet=!showQuiet;home()">${showQuiet?'▾':'▸'} Gone quiet (${quiet.length})</div>`;
+    if(showQuiet)body+=quiet.map(({g,i})=>row(g,i,'<span class="badge wait">Waiting</span>',`${g.score} · no move for ${idleText(g.idle)}`)).join('');
+  }
   if(past.length){
     body+=`<div class="section-t" style="cursor:pointer" onclick="showPast=!showPast;home()">${showPast?'▾':'▸'} Past opponents (${past.length})</div>`;
     if(showPast)body+=past.map(({g,i})=>{
       const last=g.duels[0],meA=last.a===me.id,myW=meA?last.wins_a:last.wins_b,opW=meA?last.wins_b:last.wins_a;
-      const badge=last.winner===me.id?`<span class="badge won">Won ${myW}-${opW}</span>`:(last.winner?`<span class="badge lost">Lost ${myW}-${opW}</span>`:`<span class="badge draw">Draw</span>`);
-      return row(g,i,badge,`${g.w}–${g.l} all-time${g.duels.length>1?` · ${g.duels.length} duels`:''}`);
+      return row(g,i,resultBadge(last,myW,opW),`${g.w}–${g.l} all-time${g.duels.length>1?` · ${g.duels.length} duels`:''}`);
     }).join('');
   }
   screen.innerHTML=`<div class="mt"><h2>Hi ${esc(me.username)} 👋</h2></div>
@@ -907,19 +929,53 @@ async function opponentScreen(i){
   const rows=g.duels.map((d,idx)=>{
     const meA=d.a===me.id,myW=meA?d.wins_a:d.wins_b,opW=meA?d.wins_b:d.wins_a;
     const num=g.duels.length-idx, when=String(d.updated_at||d.created_at||'').slice(0,10);
-    const badge=d.status==='active'?'<span class="badge turn">Continue</span>'
-      :(d.winner===me.id?`<span class="badge won">Won ${myW}-${opW}</span>`:(d.winner?`<span class="badge lost">Lost ${myW}-${opW}</span>`:`<span class="badge draw">Draw ${myW}-${opW}</span>`));
+    const badge=d.status==='active'?(g.kind==='turn'?'<span class="badge turn">Play</span>':'<span class="badge wait">Waiting</span>'):resultBadge(d,myW,opW);
     return `<div class="duel-row" onclick="openDuel('${d.id}')"><div class="meta"><div class="t">${d.status==='active'?'Current duel':'Duel '+num}</div><div class="s">${when}</div></div>${badge}</div>`;
   }).join('');
-  const primary=g.active?`<button class="btn" onclick="openDuel('${g.active.id}')">Continue duel</button>`
-    :`<button class="btn" onclick="oppRematch(${i})">⚔️ Challenge ${esc(g.name)} again</button>`;
+  // A quiet duel can be restarted by either player. Waiting on them: restarting is the
+  // one thing you can do, so it is the main button. Your turn: playing stays the main
+  // button and restarting is a link, so there are never three buttons stacked.
+  let primary,note='';
+  if(!g.active)primary=`<button class="btn" onclick="oppRematch(${i})">⚔️ Challenge ${esc(g.name)} again</button>`;
+  else if(g.quiet&&g.kind!=='turn'){
+    primary=`<button class="btn" onclick="restartScreen(${i})">Start over</button>`;
+    note=`<p class="hint" style="margin-bottom:10px">No move in the current duel for ${idleText(g.idle)}. <a onclick="nudge()" style="cursor:pointer;text-decoration:underline">Send a nudge</a>, or start over.</p>`;
+  }else{
+    primary=`<button class="btn" onclick="openDuel('${g.active.id}')">Continue duel</button>`;
+    if(g.quiet)note=`<p class="hint" style="margin-bottom:10px">No move in the current duel for ${idleText(g.idle)}. <a onclick="restartScreen(${i})" style="cursor:pointer;text-decoration:underline">Start over instead</a></p>`;
+  }
   screen.innerHTML=`<div class="mt center">
     <div style="width:56px;height:5px;border-radius:99px;margin:0 auto 14px;background:linear-gradient(90deg,hsl(${hueFor(g.name)} 88% 70%),hsl(${(hueFor(g.name)+38)%360} 85% 58%))"></div>
     <h2>You vs <span style="color:${nameTint(g.name)}">${esc(g.name)}</span></h2>
     <p class="sub">Head-to-head: ${g.w}–${g.l}${g.dr?` (${g.dr} draw${g.dr>1?'s':''})`:''} · ${g.duels.length} duel${g.duels.length>1?'s':''}</p></div>
     ${sim}
     <div class="section-t">Duels</div>${rows}
-    <div class="footer-btn stack">${primary}<button class="btn ghost" onclick="goHome()">Back</button></div>`;
+    <div class="footer-btn stack">${note}${primary}<button class="btn ghost" onclick="goHome()">Back</button></div>`;
+}
+// ---------- START OVER (quiet duels only) ----------
+function restartScreen(i){
+  const g=OPP[i];if(!g||!g.active)return;topRight();$top.textContent='';
+  screen.innerHTML=`<div class="mt2 center"><h2>Start over with <span style="color:${nameTint(g.name)}">${esc(g.name)}</span>?</h2>
+    <p class="sub mt">The current duel ends at ${g.score} and stays in your history as ended early. A new duel starts with round 1, and you go first.</p></div>
+    <div class="err" id="autherr"></div>
+    <div class="footer-btn stack"><button class="btn" id="rsBtn">End it and start over</button>
+      <button class="btn ghost" onclick="opponentScreen(${i})">Back</button></div>`;
+  document.getElementById('rsBtn').onclick=()=>restartDuel(i);
+}
+async function restartDuel(i){
+  const g=OPP[i];if(!g||!g.active||g._restarting)return;g._restarting=true;busy('rsBtn',true);
+  const id=g.active.id;
+  // Look again before ending anything: the other player may have moved, or ended it, since this screen was built.
+  const [{data:d},{data:rs}]=await Promise.all([sb.from('duels').select('*').eq('id',id).maybeSingle(),sb.from('rounds').select('created_at').eq('duel_id',id)]);
+  if(d&&d.status==='active'&&idleDays(d,rs)<QUIET_DAYS){toast(`${g.name} has made a move since. The duel goes on.`);return openDuel(id);}
+  if(d&&d.status==='active'){
+    const {data:done,error}=await sb.from('duels').update({status:'finished',winner:null,updated_at:new Date().toISOString()}).eq('id',id).eq('status','active').select('id');
+    if(error||!done){g._restarting=false;busy('rsBtn',false);return setErr('Couldn’t end the duel. Try again.');}
+  }
+  // One active duel per pair: if the other player was quicker, join theirs.
+  const {data:ex}=await sb.from('duels').select('id').or(`and(a.eq.${me.id},b.eq.${g.oid}),and(a.eq.${g.oid},b.eq.${me.id})`).eq('status','active').limit(1);
+  if(ex&&ex.length)return openDuel(ex[0].id);
+  await createDuelWith({id:g.oid,username:g.name},g.active.spicy!==false);
 }
 async function oppRematch(i){
   const g=OPP[i];if(!g)return;spin();
@@ -1289,7 +1345,10 @@ async function dgSubmit(){
   const r=DG.round;
   // The answers themselves were already written question by question (dgSelf/dgGuess);
   // resolved rounds stay locked because those writes require a_correct to be null.
-  await sb.from('duels').update({updated_at:new Date().toISOString()}).eq('id',D.id); // bump so "your turn" duels sort to the top
+  // Bump so "your turn" duels sort to the top (and a quiet duel wakes up). Only while
+  // the duel is still running: the other player may have ended it early in the meantime.
+  const {data:live}=await sb.from('duels').update({updated_at:new Date().toISOString()}).eq('id',D.id).eq('status','active').select('id');
+  if(live&&!live.length){toast('This duel has ended.');return openDuel(D.id);}
   if(DG.mode!=='guess_only'){const ups=r.question_ids.map((qid,i)=>({user_id:me.id,question_id:qid,answer:DG.selfA[i]}));await sb.from('self_answers').upsert(ups);ups.forEach(u=>me.answered&&me.answered.add(u.question_id));}
   const {data:fresh}=await sb.from('rounds').select('*').eq('id',r.id).maybeSingle();
   if(!fresh){toast('Couldn’t save. Try again.');return openDuel(D.id);}
@@ -1308,7 +1367,7 @@ async function computeResolve(r){
   let wa=0,wb=0;canonRounds(allR).forEach(x=>{if(x.winner===D.a)wa++;else if(x.winner===D.b)wb++;});
   let patch={wins_a:wa,wins_b:wb,updated_at:new Date().toISOString()};
   if(wa>=WIN_TARGET||wb>=WIN_TARGET){patch.status='finished';patch.winner=wa>wb?D.a:D.b;}
-  await sb.from('duels').update(patch).eq('id',D.id);D={...D,...patch};
+  await sb.from('duels').update(patch).eq('id',D.id).eq('status','active');D={...D,...patch}; // an ended duel keeps its score
 }
 function roundRevealHtml(r){
   const myG=myRole==='a'?r.a_guesses:r.b_guesses,opG=myRole==='a'?r.b_guesses:r.a_guesses;
@@ -1403,10 +1462,11 @@ async function duelResult(){
     const ric=r.winner===me.id?'🟢':r.winner?'🔴':'🤝';
     ov+=`<div class="section-t">Round ${dispNo(r)} ${ric} · You ${rMy} – ${rOp}</div>`+roundRevealHtml(r);});
   $top.textContent='Result';
-  screen.innerHTML=`<div class="center mt"><div class="big-emoji">${tie?'🤝':iWon?'🏆':'👑'}</div>
-    <h2>${tie?'Draw!':iWon?'You win!':esc(oppName)+' wins'}</h2>
+  const early=endedEarly(D);
+  screen.innerHTML=`<div class="center mt"><div class="big-emoji">${early?'💤':tie?'🤝':iWon?'🏆':'👑'}</div>
+    <h2>${early?'Ended early':tie?'Draw!':iWon?'You win!':esc(oppName)+' wins'}</h2>
     <p class="sub">${myW}–${opW} vs ${esc(oppName)} · Head-to-head: ${h2hMe}–${h2hOp}</p></div>
-    ${ov||'<p class="sub">—</p>'}
+    ${ov||'<p class="sub center" style="margin-top:14px">No round was finished in this duel.</p>'}
     <div class="footer-btn stack"><button class="btn" onclick="rematch()">Rematch ${esc(oppName)}</button>
       <button class="btn ghost" onclick="backToOpponent()">Back</button></div>`;
 }
