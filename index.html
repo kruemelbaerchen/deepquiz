@@ -44,6 +44,8 @@
   .topbar{padding:16px 22px 8px; display:flex; align-items:center; justify-content:space-between; font-size:13px; color:var(--muted);}
   .topbar .right{display:flex; gap:12px; align-items:center;}
   .topbar a{color:var(--muted); cursor:pointer; text-decoration:none;}
+  .topbar a.acct{color:var(--text); font-weight:600; text-decoration:underline; text-decoration-color:var(--soft); text-underline-offset:3px; text-align:right; overflow-wrap:anywhere; padding:4px 0 4px 12px;}
+  .acct-note{font-size:13px; color:var(--muted); line-height:1.5; padding:4px 2px 0;} .acct-note b{color:var(--text);} .acct-note>b:first-child{display:block; font-size:14px; margin-bottom:2px;}
   .screen{flex:1; overflow-y:auto; padding:8px 22px 22px; display:flex; flex-direction:column;}
   /* Children are flex items in a column: without this they squeeze below their own
      content once the screen is full (rows collapsed 69px -> 28px and cut their text
@@ -70,8 +72,7 @@
   .prog span.done{background:var(--muted);} .prog span.cur{background:var(--text);}
   .spicy-row{display:flex; align-items:center; gap:10px; background:var(--card); border:1.5px solid var(--line); border-radius:8px; padding:12px 14px; font-size:14px; cursor:pointer; margin-top:8px;}
   .spicy-row input{width:18px; height:18px; accent-color:var(--text); cursor:pointer; flex-shrink:0;}
-  .qshare{cursor:pointer; opacity:.85; font-size:16px; margin-left:auto; padding:2px 5px;}
-  .qshare:hover{opacity:1;}
+  .qshare{cursor:pointer; margin-left:auto; padding:4px 5px; display:inline-flex; align-items:center; flex:none;}
   .fbrow .qshare{margin-left:10px; flex-shrink:0;}
   .ovrow .q .qshare{float:right; margin-left:8px;}
   .sim{background:var(--card); border:1px solid var(--soft); border-radius:8px; padding:14px; margin:12px 0 2px; text-align:center;}
@@ -122,7 +123,9 @@
   .hint{font-size:12px; color:var(--muted); text-align:center; margin-top:10px; line-height:1.5;}
   .hint a{color:var(--text);}
   .err{color:var(--red); font-size:13px; text-align:center; min-height:16px; margin-top:8px;}
-  .big-emoji{font-size:54px; text-align:center; margin-bottom:6px;}
+  .bigmark{display:flex; justify-content:center; gap:10px; margin-bottom:10px;} .mk{display:block; flex:none;}
+  .mks{display:inline-block; vertical-align:-2px; margin-right:5px;}
+  .lvdot{display:inline-block; width:8px; height:8px; border-radius:50%; background:currentColor; flex:none;}
   .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--track);border-top-color:var(--text);animation:rot 1s linear infinite;margin:46px auto;}
   @keyframes rot{to{transform:rotate(360deg)}}
   .toast{position:absolute; left:50%; bottom:90px; transform:translateX(-50%) translateY(10px); opacity:0; background:var(--text); color:var(--paper); padding:10px 16px; border-radius:8px; font-size:13px; font-weight:600; transition:.25s; pointer-events:none; max-width:80%; text-align:center;}
@@ -150,9 +153,10 @@
   .pips .pip.me{background:var(--blue); border-color:var(--blue);} .pips .pip.op{background:var(--gold); border-color:var(--gold);}
   .ovrow{background:var(--card); border:1px solid var(--soft); border-radius:8px; padding:11px 13px; margin-bottom:9px; font-size:13px;}
   .ovrow .q{font-family:var(--head); font-weight:700; font-size:15px; margin-bottom:6px; color:var(--text);}
-  /* wrap: with long names the two halves no longer fit side by side; each half then
-     moves to its own line as a whole instead of breaking in the middle of an answer */
-  .ovrow .line{display:flex; flex-wrap:wrap; justify-content:space-between; column-gap:14px; row-gap:1px; color:var(--muted); line-height:1.45;}
+  /* each guess is one line, the real answer sits under it, indented past the mark: the
+     same shape for every question, whatever the length of names and answers */
+  .ovrow .line{color:var(--muted); line-height:1.45;} .ovrow .line+.line{margin-top:5px;}
+  .ovrow .line span{display:block;} .ovrow .line .said{padding-left:19px;} .ovrow .line .mks{display:inline-block;}
   .ovrow .line b{color:var(--text);}
   .lb-row{display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--soft); border-radius:8px; padding:12px 14px; margin-bottom:8px;}
   .lb-row.top{border:1.5px solid var(--text); background:var(--won-bg);}
@@ -170,7 +174,7 @@
   .qfoot{margin-top:auto; padding-top:18px; display:flex; align-items:center; justify-content:space-between;}
   .qfoot .qshare{margin-left:0;}
   .turnhead::before{content:''; display:inline-block; width:11px; height:11px; border-radius:50%; background:var(--accent); margin-right:9px; vertical-align:3px;}
-  .fbig{font-size:52px; text-align:center; margin:8px 0 2px;}
+  .fbig{display:flex; justify-content:center; margin:10px 0 8px;}
   .fbverdict{font-family:var(--head); text-align:center; font-weight:800; font-size:26px; letter-spacing:-.4px; margin-bottom:16px;}
   .fbverdict.ok{color:var(--green);} .fbverdict.part{color:var(--yellow);} .fbverdict.no{color:var(--red);}
   .fbrow{display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--card); border:1px solid var(--soft); border-radius:8px; padding:13px 15px; margin-bottom:10px; font-size:15px;}
@@ -196,7 +200,7 @@
 </head>
 <body>
 <div class="phone">
-  <div class="topbar"><span class="logo" onclick="goHome()" style="cursor:pointer" title="My duels">DeepQuiz</span><span class="right" id="topright"></span></div>
+  <div class="topbar"><span class="logo" onclick="logoTap()" style="cursor:pointer" title="My duels">DeepQuiz</span><span class="right" id="topright"></span></div>
   <div class="screen" id="screen"><div class="spin"></div></div>
   <div class="toast" id="toast"></div>
 </div>
@@ -618,8 +622,13 @@ const Q=[
   {id:'s100',lvl:4,fmt:'slider',label:'How often do you think about an ex?',poles:['Never','More than I admit'],mid:['Rarely','Sometimes','Often']},
 ];
 const QBYID=Object.fromEntries(Q.map(q=>[q.id,q]));
-const LEVELS=[{n:1,emoji:'🟢',name:'Warmup'},{n:2,emoji:'🔵',name:'Personal'},{n:3,emoji:'🟣',name:'Deep'},{n:4,emoji:'🔴',name:'Spicy'}];
-const WIN_TARGET=3, ROUND_Q=3;
+const LEVELS=[{n:1,name:'Warmup'},{n:2,name:'Personal'},{n:3,name:'Deep'},{n:4,name:'Spicy'}];
+const ROUND_Q=3;
+// A duel goes to the first player with 2 round wins. Duels started before the switch keep
+// the "first to 3" they were started with, so no running duel changes its rules. The
+// target is derived from the duel's creation time, so every client reaches the same answer.
+const WIN_TARGET=2, OLD_TARGET=3, TARGET_SWITCH=Date.parse('2026-12-13T23:00:00Z');
+function targetOf(d){return d&&d.created_at&&Date.parse(d.created_at)<TARGET_SWITCH?OLD_TARGET:WIN_TARGET;}
 
 const screen=document.getElementById('screen'), $top=document.getElementById('topright');
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -645,7 +654,8 @@ function toast(m){const t=document.getElementById('toast');t.textContent=m;t.cla
 function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('Copied ✓')).catch(()=>toast('Long-press to copy'));else toast('Long-press to copy');}
 function busy(id,on){const b=document.getElementById(id);if(b){b.disabled=on;if(on){b.dataset._t=b.textContent;b.textContent='…';}else if(b.dataset._t)b.textContent=b.dataset._t;}}
 async function emailForUsername(u){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(u.trim().toLowerCase()));return 'u'+Array.from(new Uint8Array(buf)).slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('')+'@deepquizplayers.com';}
-function topRight(){$top.innerHTML=me&&me.username?`<a onclick="goHome()">${esc(me.username)}</a> · <a onclick="doLogout()">Log out</a>`:'';}
+// The name in the top bar opens the account page (password, home screen, log out).
+function topRight(){$top.innerHTML=me&&me.username?`<a class="acct" onclick="accountScreen()">${esc(me.username)}</a>`:'';}
 // stable color per person, derived from the name (no avatars, see .duel-row .spine)
 function hueFor(n){let h=0;for(const c of String(n||'?'))h=(h*31+c.charCodeAt(0))%360;return h;}
 function spine(n){const h=hueFor(n);return `<span class="spine" style="background:hsl(${h} 62% 46%)"></span>`;}
@@ -687,7 +697,7 @@ window.addEventListener('hashchange',route);
 // Drops the hash without firing hashchange (which would re-route to the home screen
 // while the duel is still loading).
 function clearHash(){history.replaceState(null,'',location.pathname+location.search);}
-function openPending(x){return x.startsWith('vs:')?openDuelVs(x.slice(3)):openDuel(x);}
+function openPending(x){duelBack='home';return x.startsWith('vs:')?openDuelVs(x.slice(3)):openDuel(x);}
 // WhatsApp cannot hide a URL behind link text, so the link itself has to read well:
 // deepquiz.app/#vs=David instead of a 36-character id. The name is matched against
 // the opener's own opponents, ignoring case, spaces and punctuation.
@@ -702,6 +712,9 @@ async function openDuelVs(slug){
   const best=hits.find(x=>x.g.kind==='turn')||hits.find(x=>x.g.active)||hits[0];
   return best.g.active?openDuel(best.g.active.id):opponentScreen(best.i);
 }
+// A guest in the middle of an invite has no home screen: leaving would drop them on the
+// login page and lose the invite, so the logo does nothing for them.
+function logoTap(){if(!(me&&me.username)&&(GP||pendingChallenge))return;goHome();}
 function goHome(){pendingChallenge=null;pendingPlayUser=null;pendingDuel=null;location.hash='';route();}
 
 // ---------- AUTH ----------
@@ -802,7 +815,7 @@ function passwordScreen(forced){
       <input class="field" id="pw2" type="password" placeholder="Repeat the new password" autocomplete="new-password"></div></div>
     <div class="err" id="autherr"></div>
     <div class="footer-btn stack"><button class="btn" id="pwBtn">Save password</button>
-      ${forced?'':`<button class="btn ghost" onclick="goHome()">Back</button>`}</div>`;
+      ${forced?'':`<button class="btn ghost" onclick="accountScreen()">Back</button>`}</div>`;
   document.getElementById('pwBtn').onclick=savePassword;
 }
 async function savePassword(){
@@ -858,6 +871,11 @@ async function buildOpp(){
   // drop into "Gone quiet" (unless it is your turn: then you can do something about
   // it). Past opponents don't belong in a list of duels at all; both sit behind toggles.
   OPP.forEach(g=>{
+    // A duel the other player finished: without this it would vanish into "Past opponents"
+    // and the player would never be shown who won. Only recent ones, so a new phone does
+    // not present years of old duels as news.
+    g.newsFinal=g.duels.find(d=>d.status==='finished'&&d.winner&&!finSeen(d.id)&&Date.now()-Date.parse(d.updated_at||d.created_at)<NEWS_DAYS*864e5)||null;
+    g.newsRound=false;
     if(!g.active){g.kind='past';return;}
     const meA=g.active.a===me.id,myR=meA?'a':'b';
     const rs=canonRounds(byDuel[g.active.id]||[]),cur=rs[rs.length-1];
@@ -865,35 +883,42 @@ async function buildOpp(){
     if(cur&&turn==null)turn=starterRole(cur.round_no+1); // round resolved, next not created yet → next starter acts
     g.idle=idleDays(g.active,byDuel[g.active.id]);g.quiet=g.idle>=QUIET_DAYS;
     g.kind=turn===myR?'turn':(g.quiet?'quiet':'waiting');
+    // A round was decided by the other player and this player has not seen how it went.
+    // (When it is their turn, opening the duel shows it first anyway.)
+    const doneNo=Math.max(0,...rs.filter(r=>r.a_correct!=null).map(r=>r.round_no));
+    g.newsRound=g.kind!=='turn'&&!g.quiet&&doneNo>seenFor(g.active.id);
     g.score=`${meA?g.active.wins_a:g.active.wins_b}–${meA?g.active.wins_b:g.active.wins_a}`;
   });
 }
 // A duel has gone quiet when nobody has made a move for QUIET_DAYS. Derived from
 // timestamps only, so nothing has to be cleaned up and a single move wakes it again.
-const QUIET_DAYS=14;
+const QUIET_DAYS=14, NEWS_DAYS=14;
 function idleDays(d,rounds){
   const ts=[d.updated_at,d.created_at,...(rounds||[]).map(r=>r.created_at)].filter(Boolean).map(t=>new Date(t).getTime());
   return ts.length?Math.floor((Date.now()-Math.max(...ts))/864e5):0;
 }
 function idleText(n){return n<60?`${n} days`:`${Math.floor(n/30)} months`;} // rounded down, so "for N months" is never an overstatement
-// "Start over" ends a duel before anyone reached WIN_TARGET. That is neither a win nor
+// "Start over" ends a duel before anyone reached its target. That is neither a win nor
 // a draw, and must never be shown as one.
-function endedEarly(d){return d.status==='finished'&&!d.winner&&Math.max(d.wins_a||0,d.wins_b||0)<WIN_TARGET;}
+function endedEarly(d){return d.status==='finished'&&!d.winner&&Math.max(d.wins_a||0,d.wins_b||0)<targetOf(d);}
 function resultBadge(d,myW,opW){
   return d.winner===me.id?`<span class="badge won">Won ${myW}-${opW}</span>`
     :d.winner?`<span class="badge lost">Lost ${myW}-${opW}</span>`
     :endedEarly(d)?`<span class="badge draw">Ended early ${myW}-${opW}</span>`
     :`<span class="badge draw">Draw ${myW}-${opW}</span>`;
 }
+// "Back" out of a duel returns to the list it was opened from: the home screen or the
+// person's overview, whichever was on screen last.
+let duelBack='home';
 async function backToOpponent(){
-  if(!oppId)return goHome();
+  if(!oppId||duelBack==='home')return goHome();
   spin();
   await buildOpp();
   const i=OPP.findIndex(g=>g.oid===oppId);
   return i>=0?opponentScreen(i):goHome();
 }
 async function home(){
-  topRight();location.hash='';spin();
+  duelBack='home';topRight();location.hash='';spin();
   await buildOpp();
   // A row badged "Play" goes straight into the duel: that is what the badge promises,
   // and the person overview is one "Back" away from there. Rows with nothing to play
@@ -901,13 +926,21 @@ async function home(){
   const row=(g,i,badge,sub,go)=>`<div class="duel-row" onclick="${go||`opponentScreen(${i})`}">${spine(g.name)}
     <div class="meta"><div class="t">${esc(g.name)}</div><div class="s">${sub}</div></div>${badge}</div>`;
   const mine=OPP.map((g,i)=>({g,i}));
-  const turn=mine.filter(x=>x.g.kind==='turn'), waiting=mine.filter(x=>x.g.kind==='waiting'), quiet=mine.filter(x=>x.g.kind==='quiet'), past=mine.filter(x=>x.g.kind==='past');
+  const turn=mine.filter(x=>x.g.kind==='turn'), waiting=mine.filter(x=>x.g.kind==='waiting'&&!x.g.newsRound), quiet=mine.filter(x=>x.g.kind==='quiet'), past=mine.filter(x=>x.g.kind==='past');
+  // Results come first: a decided round or a finished duel is the payoff of the game, and
+  // it is often the other player's move that produced it.
+  const news=[];
+  mine.forEach(({g,i})=>{
+    if(g.newsFinal)news.push(row(g,i,'<span class="badge turn">See result</span>','The duel is over',`openDuel('${g.newsFinal.id}')`));
+    if(g.newsRound)news.push(row(g,i,'<span class="badge turn">See result</span>','A round is decided',`openDuel('${g.active.id}')`));
+  });
   let body='';
+  if(news.length)body+=`<div class="section-t">New results (${news.length})</div>`+news.join('');
   if(turn.length)body+=`<div class="section-t">Your turn (${turn.length})</div>`
-    +turn.map(({g,i})=>row(g,i,'<span class="badge turn">Play</span>',g.quiet?`${g.score} · no move for ${idleText(g.idle)}`:`${g.score} · first to ${WIN_TARGET}`,`openDuel('${g.active.id}')`)).join('');
+    +turn.map(({g,i})=>row(g,i,'<span class="badge turn">Play</span>',g.quiet?`${g.score} · no move for ${idleText(g.idle)}`:`${g.score} · first to ${targetOf(g.active)}`,`openDuel('${g.active.id}')`)).join('');
   if(waiting.length)body+=`<div class="section-t">Waiting for them (${waiting.length})</div>`
-    +waiting.map(({g,i})=>row(g,i,'<span class="badge wait">Waiting</span>',`${g.score} · first to ${WIN_TARGET}`)).join('');
-  if(!turn.length)body+=(waiting.length||quiet.length)
+    +waiting.map(({g,i})=>row(g,i,'<span class="badge wait">Waiting</span>',`${g.score} · first to ${targetOf(g.active)}`)).join('');
+  if(!turn.length&&!news.length)body+=(waiting.length||quiet.length)
     ?`<p class="sub" style="margin-top:12px">Nothing to play right now. Give someone a nudge, or start a new duel.</p>`
     :`<p class="sub" style="margin-top:12px">No duels running. Challenge someone below.</p>`;
   if(quiet.length){
@@ -921,13 +954,12 @@ async function home(){
       return row(g,i,resultBadge(last,myW,opW),`${g.w}–${g.l} all-time${g.duels.length>1?` · ${g.duels.length} duels`:''}`);
     }).join('');
   }
-  screen.innerHTML=`<div class="mt"><h2>Hi ${esc(me.username)} 👋</h2></div>
+  screen.innerHTML=`<div class="mt"><h2>Hi ${esc(me.username)}</h2></div>
     ${body}
     <div class="footer-btn stack">
       <button class="btn" onclick="challengeScreen()">Challenge a friend</button>
       <button class="btn secondary" onclick="leaderboard()">Who knows me best</button></div>
-    ${installHint()}
-    <p class="hint"><a onclick="passwordScreen(false)" style="cursor:pointer;text-decoration:underline">Change password</a></p>`;
+    ${installHint()}`;
 }
 
 // per-person overview: head-to-head, current duel, full history
@@ -965,13 +997,13 @@ async function opponentScreen(i){
       const pct=Math.round(sum/common.length*100);
       let highlight='';
       if(maxGap){const q=QBYID[maxGap.qid];
-        highlight=`<div class="line">⚡ Furthest apart: <b>${esc(q.label)}</b><br>You: <b>${esc(answerText(q,mine[maxGap.qid]))}</b> · ${esc(g.name)}: <b>${esc(answerText(q,theirs[maxGap.qid]))}</b></div>`;}
+        highlight=`<div class="line">Furthest apart: <b>${esc(q.label)}</b><br>You: <b>${esc(answerText(q,mine[maxGap.qid]))}</b> · ${esc(g.name)}: <b>${esc(answerText(q,theirs[maxGap.qid]))}</b></div>`;}
       else if(discrete.length){const q=QBYID[discrete[0]];
-        highlight=`<div class="line">⚡ One to argue about: <b>${esc(q.label)}</b><br>You: <b>${esc(answerText(q,mine[discrete[0]]))}</b> · ${esc(g.name)}: <b>${esc(answerText(q,theirs[discrete[0]]))}</b></div>`;}
-      else highlight=`<div class="line">🤝 Not a single real disagreement yet. Impressive.</div>`;
+        highlight=`<div class="line">One to argue about: <b>${esc(q.label)}</b><br>You: <b>${esc(answerText(q,mine[discrete[0]]))}</b> · ${esc(g.name)}: <b>${esc(answerText(q,theirs[discrete[0]]))}</b></div>`;}
+      else highlight=`<div class="line">Not a single real disagreement yet. Impressive.</div>`;
       sim=`<div class="sim"><div class="pct">${pct}%</div><div class="line" style="font-size:13px;margin-top:4px">Based on the <b>${common.length}</b> questions from your duels${exact>0?`<br>Exactly the same answer on <b>${exact}</b> of them`:''}</div>${highlight}</div>`;
     } else {
-      sim=`<div class="sim"><div class="line" style="font-size:13px;margin-top:0">🔒 Play a few more rounds together to unlock your similarity score (${common.length} of 5 questions so far).</div></div>`;
+      sim=`<div class="sim"><div class="line" style="font-size:13px;margin-top:0">Play a few more rounds together to unlock your similarity score (${common.length} of 5 questions so far).</div></div>`;
     }
   }catch(e){}
   const rows=g.duels.map((d,idx)=>{
@@ -1027,13 +1059,13 @@ async function restartDuel(i){
   // One active duel per pair: if the other player was quicker, join theirs.
   const {data:ex}=await sb.from('duels').select('id').or(`and(a.eq.${me.id},b.eq.${g.oid}),and(a.eq.${g.oid},b.eq.${me.id})`).eq('status','active').limit(1);
   if(ex&&ex.length)return openDuel(ex[0].id);
-  await createDuelWith({id:g.oid,username:g.name},g.active.spicy!==false);
+  await createDuelWith({id:g.oid,username:g.name},g.active.spicy!==false,true);
 }
 async function oppRematch(i){
   const g=OPP[i];if(!g)return;spin();
   const {data:ex}=await sb.from('duels').select('id').or(`and(a.eq.${me.id},b.eq.${g.oid}),and(a.eq.${g.oid},b.eq.${me.id})`).eq('status','active').order('updated_at',{ascending:false}).limit(1);
   if(ex&&ex.length)return openDuel(ex[0].id);
-  await createDuelWith({id:g.oid,username:g.name},g.duels[0]&&g.duels[0].spicy===false?false:true);
+  await createDuelWith({id:g.oid,username:g.name},g.duels[0]&&g.duels[0].spicy===false?false:true,true);
 }
 
 // ---------- CHALLENGE / INVITE ----------
@@ -1044,20 +1076,26 @@ async function challengeScreen(){
   all.forEach(d=>{const meA=d.a===me.id,oid=meA?d.b:d.a,oname=meA?d.b_name:d.a_name;if(seen.has(oid))return;seen.add(oid);
     let w=0,l=0;all.forEach(x=>{const xa=x.a===me.id,xoid=xa?x.b:x.a;if(xoid!==oid||x.status!=='finished')return;if(x.winner===me.id)w++;else if(x.winner)l++;});
     recentOpps.push({id:oid,name:oname,w,l});});
-  const oppHtml=recentOpps.length?recentOpps.map((o,i)=>`<div class="duel-row" onclick="challengeOpponent(${i})">${spine(o.name)}
-    <div class="meta"><div class="t">${esc(o.name)}</div><div class="s">${o.w}–${o.l} all-time</div></div><span class="badge turn">Duel</span></div>`).join('')
-    :'<p class="sub">No opponents yet. Search for someone below.</p>';
-  const linkSection = `<p class="sub" style="margin-bottom:10px">You answer 3 questions about yourself and get a link to send. Whoever opens it plays those same questions as round 1 against you.</p><button class="btn secondary" onclick="setupLink()">Create my invite link</button>`;
+  const oppHtml=recentOpps.map((o,i)=>`<div class="duel-row" onclick="challengeOpponent(${i})">${spine(o.name)}
+    <div class="meta"><div class="t">${esc(o.name)}</div><div class="s">${o.w}–${o.l} all-time</div></div><span class="badge turn">Duel</span></div>`).join('');
+  // The link comes first: it is how someone who doesn't play yet gets in. A link stays
+  // valid, so the last one can be sent again without answering three new questions.
+  const last=lastLink();
   screen.innerHTML=`<div class="mt"><h2>Challenge a friend</h2></div>
-    <label class="spicy-row"><input type="checkbox" id="spicyTog" checked> <span>Include 🔴 Spicy questions <span style="color:var(--muted)">(they show up from round 3)</span></span></label>
-    <div class="section-t">Recent opponents</div><div>${oppHtml}</div>
-    <div class="section-t">Find someone by username</div>
-    <input class="field" id="usearch" placeholder="Type a username…" oninput="searchUsers(this.value)" autocomplete="off">
+    <div class="section-t">Invite with a link</div>
+    <p class="sub" style="margin-bottom:12px">${last?`Your link still works. Whoever opens it guesses your ${ROUND_Q} answers, with or without an account.`:`You answer ${ROUND_Q} questions about yourself and get a link to send. Whoever opens it guesses your answers, with or without an account.`}</p>
+    ${last?`<button class="btn" id="againBtn">Send my link again</button>
+      <p class="hint"><a onclick="setupLink()" style="cursor:pointer;text-decoration:underline">Make a new link with new questions</a></p>`
+      :`<button class="btn" onclick="setupLink()">Create my invite link</button>`}
+    <div class="section-t" style="margin-top:26px">Someone who already plays</div>
+    ${oppHtml}
+    <input class="field" id="usearch" placeholder="Find someone by username" oninput="searchUsers(this.value)" autocomplete="off">
     <div id="uresults" class="mt"></div>
-    <div class="section-t">Invite someone new</div>
-    ${linkSection}
     <div class="footer-btn"><button class="btn ghost" onclick="goHome()">Back</button></div>`;
+  if(last)document.getElementById('againBtn').onclick=()=>shareLink(last);
 }
+function linkKey(){return 'dq_link_'+me.id;}
+function lastLink(){try{const v=JSON.parse(localStorage.getItem(linkKey())||'null');return v&&v.l&&Date.now()-v.t<30*864e5?v.l:null;}catch(e){return null;}}
 function shareLink(link){const msg='Think you know me? Duel me on DeepQuiz 👀 '+link;if(navigator.share)navigator.share({title:'DeepQuiz',text:'Think you know me? 👀',url:link}).catch(()=>{});else copyText(msg);}
 let USEARCH=[],_searchT=null,SU=null;
 async function searchUsers(term){
@@ -1071,10 +1109,28 @@ async function searchUsers(term){
     box2.innerHTML=USEARCH.length?USEARCH.map((u,i)=>`<div class="duel-row" onclick="challengeByProfile(${i})">${spine(u.username)}<div class="meta"><div class="t">${esc(u.username)}</div></div><span class="badge turn">Duel</span></div>`).join(''):'<p class="sub">No one found with that name.</p>';
   },250);
 }
-async function challengeByProfile(i){const u=USEARCH[i];if(!u)return;
-  const t=document.getElementById('spicyTog'),spicy=t?t.checked:true;spin();
+function challengeByProfile(i){const u=USEARCH[i];if(u)challengePick({id:u.id,username:u.username});}
+// Picking a person does not create anything yet. A running duel with them simply opens;
+// otherwise one screen says what is about to start, and the duel is created on "Start".
+// (A duel cannot be deleted, and it shows up on the other person's home screen at once.)
+let CH=null;
+async function challengePick(u){
+  spin();
   const {data:ex}=await sb.from('duels').select('id').or(`and(a.eq.${me.id},b.eq.${u.id}),and(a.eq.${u.id},b.eq.${me.id})`).eq('status','active').order('updated_at',{ascending:false}).limit(1);
-  if(ex&&ex.length)return openDuel(ex[0].id);await createDuelWith(u,spicy);}
+  if(ex&&ex.length){duelBack='home';return openDuel(ex[0].id);}
+  CH=u;challengeConfirm();
+}
+function challengeConfirm(){
+  const u=CH;if(!u)return challengeScreen();topRight();
+  screen.innerHTML=`<div class="mt center">
+    <div style="width:56px;height:5px;border-radius:99px;margin:0 auto 14px;background:hsl(${hueFor(u.username)} 62% 46%)"></div>
+    <h2>Duel <span style="color:${nameTint(u.username)}">${esc(u.username)}</span>?</h2>
+    <p class="sub">You answer ${ROUND_Q} questions about yourself, then it’s ${esc(u.username)}’s turn. Whoever wins ${WIN_TARGET} rounds first wins the duel.</p></div>
+    <label class="spicy-row mt"><input type="checkbox" id="spicyTog" checked> <span>Include <b class="l4"><i class="lvdot" style="margin-right:5px;vertical-align:1px"></i>Spicy</b> questions <span style="color:var(--muted)">(from your third round together)</span></span></label>
+    <div class="footer-btn stack"><button class="btn" id="chGo">Start the duel</button>
+      <button class="btn ghost" onclick="challengeScreen()">Back</button></div>`;
+  document.getElementById('chGo').onclick=()=>{const t=document.getElementById('spicyTog'),spicy=t?t.checked:true;busy('chGo',true);createDuelWith(u,spicy,true);};
+}
 async function setupLink(){ // link questions = round 1, so warmup/personal only, and fresh for me
   spin();const soft=await recentQuestionsFor(me.id);
   const ids=shuffle(pickPool(1,new Set(),soft,false)).slice(0,ROUND_Q);
@@ -1085,23 +1141,25 @@ async function suAnswer(v){if(!SU||!SU.await)return;SU.await=false;
   SU.answers[SU.idx]=v;const qid=SU.ids[SU.idx];await sb.from('self_answers').upsert({user_id:me.id,question_id:qid,answer:v});if(me.answered)me.answered.add(qid);
   if(SU.idx<SU.ids.length-1){SU.idx++;suRender();}else linkReady();}
 function linkReady(){const link=baseUrl()+'#c='+enc({id:me.id,n:me.username,q:SU.ids,a:SU.answers});$top.textContent='Link ready';
-  screen.innerHTML=`<div class="mt2 center"><div class="big-emoji">🔗</div><h2>Your challenge link is ready!</h2>
-    <p class="sub mt">Send it to anyone. They guess your answers, see their score, and can sign up to play the full duel.</p></div>
+  try{localStorage.setItem(linkKey(),JSON.stringify({l:link,t:Date.now()}));}catch(e){}
+  screen.innerHTML=`<div class="mt2 center">${big('send')}<h2>Your link is ready</h2>
+    <p class="sub mt">Send it to anyone. They guess your answers and see their score right away. Once they sign up, it’s your turn to guess theirs.</p></div>
     <div class="linkbox mt">${esc(link)}</div>
     <div class="footer-btn stack"><button class="btn" id="shareBtn2">Share link</button><button class="btn ghost" onclick="goHome()">Done</button></div>`;
   document.getElementById('shareBtn2').onclick=()=>shareLink(link);}
-async function challengeOpponent(i){const o=recentOpps[i];if(!o)return;
-  const t=document.getElementById('spicyTog'),spicy=t?t.checked:true;spin();
-  const {data:ex}=await sb.from('duels').select('id').or(`and(a.eq.${me.id},b.eq.${o.id}),and(a.eq.${o.id},b.eq.${me.id})`).eq('status','active').order('updated_at',{ascending:false}).limit(1);
-  if(ex&&ex.length)return openDuel(ex[0].id);await createDuelWith({id:o.id,username:o.name},spicy);}
-// Escalation: round 1 = 🟢/🔵 only, round 2 = up to 🟣, round 3+ = everything (🔴 only if the duel allows spicy).
+function challengeOpponent(i){const o=recentOpps[i];if(o)challengePick({id:o.id,username:o.name});}
+// Escalation follows the pair, not the duel: their 1st round together = Warmup/Personal
+// only, their 2nd = up to Deep, from their 3rd = everything (Spicy only if the duel allows
+// it). Duels are short, so counting per duel would start every rematch at Warmup again and
+// the deep questions would hardly ever come up. `depth` = which round this is for the pair.
 // `used` = questions this pair has already had in ANY duel together (no repeats across rematches).
 // hardUsed = never reuse (this pair already had it, invariant D5).
 // softUsed = avoid if possible (either player saw it recently in ANY duel). Pair history
 // alone was not enough: every new opponent starts at round 1, so the same warmup questions
 // kept coming back to the same player (one of them five times).
-function pickPool(roundNo,hardUsed,softUsed,spicyOk){
-  const cap=roundNo<=1?2:roundNo<=2?3:4;
+function pairDepth(hardUsed){return Math.floor(hardUsed.size/ROUND_Q)+1;}
+function pickPool(depth,hardUsed,softUsed,spicyOk){
+  const cap=depth<=1?2:depth<=2?3:4;
   const ok=q=>!q.retired&&(spicyOk||q.lvl<4);
   const tiers=[
     q=>ok(q)&&q.lvl<=cap&&!hardUsed.has(q.id)&&!softUsed.has(q.id), // ideal
@@ -1130,20 +1188,24 @@ async function softUsedFor(x,y){
   const [rx,ry]=await Promise.all([recentQuestionsFor(x),recentQuestionsFor(y)]);
   return new Set([...rx,...ry]);
 }
-async function createDuelWith(opp,spicy){
+async function createDuelWith(opp,spicy,start){
   if(spicy==null){const t=document.getElementById('spicyTog');spicy=t?t.checked:true;}
   let {data:duel,error}=await sb.from('duels').insert({a:me.id,b:opp.id,a_name:me.username,b_name:opp.username,spicy}).select().single();
   if(error)({data:duel,error}=await sb.from('duels').insert({a:me.id,b:opp.id,a_name:me.username,b_name:opp.username}).select().single()); // pre-v4 schema fallback
   if(error){toast('Could not start duel');return challengeScreen();}
   const hard=await usedQuestionsBetween(me.id,opp.id), soft=await softUsedFor(me.id,opp.id);
-  const picked=shuffle(pickPool(1,hard,soft,spicy)).slice(0,ROUND_Q).sort((x,y)=>QBYID[x].lvl-QBYID[y].lvl);
+  const picked=shuffle(pickPool(pairDepth(hard),hard,soft,spicy)).slice(0,ROUND_Q).sort((x,y)=>QBYID[x].lvl-QBYID[y].lvl);
   const {error:rErr}=await sb.from('rounds').insert({duel_id:duel.id,round_no:1,question_ids:picked});
   if(rErr){await sb.from('duels').delete().eq('id',duel.id);toast('Could not start duel');return challengeScreen();}
-  openDuel(duel.id);
+  duelBack='home';
+  await openDuel(duel.id);
+  // The player has just said "start": go straight to the first question instead of
+  // showing a screen with a second start button.
+  if(start&&D&&D.id===duel.id&&D.status==='active'&&playRound&&roundStage(playRound).turn===myRole)dgStart();
 }
 async function routeChallenge(ch){
   if(me&&me.username){
-    if(ch.id===me.id){toast("That's your own link 🙂");return goHome();}
+    if(ch.id===me.id){toast('That’s your own link.');return goHome();}
     spin();
     const {data:ex}=await sb.from('duels').select('id').or(`and(a.eq.${me.id},b.eq.${ch.id}),and(a.eq.${ch.id},b.eq.${me.id})`).eq('status','active').order('updated_at',{ascending:false}).limit(1);
     if(ex&&ex.length)return openDuel(ex[0].id);
@@ -1171,9 +1233,9 @@ function guestPlay(ch){
   if(s>g){GP.idx=g;GP.phase='guess';}else{GP.idx=s;GP.phase='self';}
   if(GP.idx>0||GP.phase==='guess'){topRight();return gpRender();} // resume mid-round, skip the intro
   topRight();
-  screen.innerHTML=`<div class="mt2 center"><div class="big-emoji">👀</div><h2><span style="color:var(--accent)">${esc(ch.n)}</span> challenged you</h2>
-    <p class="sub mt">Answer each question about <b>yourself</b>, then guess what <b>${esc(ch.n)}</b> said. You’ll see right away if you got it. Round 1 works without an account.</p></div>
-    <div class="footer-btn"><button class="btn" onclick="gpRender()">Play round 1</button></div>`;
+  screen.innerHTML=`<div class="mt2 center">${big('berg')}<h2><span style="color:var(--accent)">${esc(ch.n)}</span> challenged you</h2>
+    <p class="sub mt">${ROUND_Q} questions. You answer each one for <b>yourself</b>, then guess what <b>${esc(ch.n)}</b> said, and see right away if you got it.</p></div>
+    <div class="footer-btn"><button class="btn" onclick="gpRender()">Play</button><p class="hint">No account needed.</p></div>`;
 }
 function gpRender(){
   const q=QBYID[GP.ch.q[GP.idx]],meta=lvlMeta(q.lvl);
@@ -1199,25 +1261,34 @@ function gpFbNext(){if(!GP||!GP.await||GP.await.k!=='fb')return;GP.await=null;
 }
 function gpResult(){
   const ch=GP.ch;let c=0;ch.q.forEach((qid,i)=>{c+=scoreOne(QBYID[qid],GP.guesses[i],ch.a[i]);});
-  const ov=ch.q.map((qid,i)=>{const q=QBYID[qid],s=scoreOne(q,GP.guesses[i],ch.a[i]),ic=s>=1?'🟢':s>0?'🟡':'🔴';
-    return `<div class="ovrow"><div class="q">${esc(q.label)}</div><div class="line"><span>${ic} You guessed <b>${esc(answerText(q,GP.guesses[i]))}</b></span><span>${esc(ch.n)}: <b>${esc(answerText(q,ch.a[i]))}</b></span></div></div>`;}).join('');
+  const ov=ch.q.map((qid,i)=>{const q=QBYID[qid],s=scoreOne(q,GP.guesses[i],ch.a[i]),ic=scoreMark(s);
+    return `<div class="ovrow"><div class="q">${esc(q.label)}</div>${guessLines(ic,'You guessed',answerText(q,GP.guesses[i]),esc(ch.n)+' said',answerText(q,ch.a[i]))}</div>`;}).join('');
   pendingChallenge={creatorId:ch.id,creatorName:ch.n,qids:ch.q.slice(),creatorSelf:ch.a.slice(),guestSelf:GP.selfA.slice(),guestGuesses:GP.guesses.slice()};
   const loggedIn=me&&me.username;if(!loggedIn){pendingPlayUser=ch.n;authMode='signup';}
   $top.textContent='Round 1';
-  screen.innerHTML=`<div class="center mt"><div class="big-emoji">${c>=2?'🎉':'👀'}</div><h2>You know ${esc(ch.n)} ${c}/${ROUND_Q}</h2>
-    <p class="sub">That was round 1.${loggedIn?' Now take your turn.':' Create an account to play the full duel.'} First to ${WIN_TARGET} wins.</p></div>
+  screen.innerHTML=`<div class="center mt"><div class="bigmark">${ch.q.map((qid,i)=>{const s=scoreOne(QBYID[qid],GP.guesses[i],ch.a[i]);return mark(s>=1?'hit':s>0?'half':'miss',44);}).join('')}</div><h2>You know ${esc(ch.n)} ${c}/${ROUND_Q}</h2>
+    <p class="sub">Now ${esc(ch.n)} has to guess your answers. ${loggedIn?'Start the duel to send them over.':'Create an account to keep the duel going.'} Whoever wins ${WIN_TARGET} rounds first wins.</p></div>
     <div class="section-t">Your guesses</div>${ov}
     <div class="footer-btn"><button class="btn" onclick="${loggedIn?'finalizeChallenge()':'authScreen()'}">${loggedIn?'Start the duel':'Create my account'}</button></div>`;
 }
 async function finalizeChallenge(){
   const pc=pendingChallenge;pendingChallenge=null;pendingPlayUser=null;spin();
+  // The link was played before logging in, so only now is it known who played it. The
+  // link's questions may only seed a round for two people who have never played (I4).
+  if(pc.creatorId===me.id){toast('That’s your own link.');return home();}
+  const {data:prev}=await sb.from('duels').select('id,status').or(`and(a.eq.${me.id},b.eq.${pc.creatorId}),and(a.eq.${pc.creatorId},b.eq.${me.id})`).order('updated_at',{ascending:false});
+  const running=(prev||[]).find(d=>d.status==='active');
+  if(running){toast(`You already have a duel running with ${pc.creatorName}.`);duelBack='home';return openDuel(running.id);}
+  if(prev&&prev.length){toast(`You and ${pc.creatorName} have played before. Starting a fresh duel.`);return createDuelWith({id:pc.creatorId,username:pc.creatorName},true);}
   const {data:duel,error}=await sb.from('duels').insert({a:me.id,b:pc.creatorId,a_name:me.username,b_name:pc.creatorName}).select().single();
   if(error){toast('Could not start match');return home();}
   const {error:rErr}=await sb.from('rounds').insert({duel_id:duel.id,round_no:1,question_ids:pc.qids,a_self:pc.guestSelf,a_guesses:pc.guestGuesses,b_self:pc.creatorSelf});
   if(rErr){await sb.from('duels').delete().eq('id',duel.id);toast('Could not start match');return home();}
   const ups=pc.qids.map((qid,i)=>({user_id:me.id,question_id:qid,answer:pc.guestSelf[i]}));
   await sb.from('self_answers').upsert(ups);if(me.answered)pc.qids.forEach(q=>me.answered.add(q));
-  openDuel(duel.id);
+  duelBack='home';
+  await openDuel(duel.id);
+  if(D&&D.id===duel.id&&D.status==='active'&&playRound&&roundStage(playRound).turn!==myRole)duelWaiting(playRound);
 }
 
 // ---------- DUEL ----------
@@ -1257,7 +1328,7 @@ function fbHTML(q,guessV,actualV,oppN,idx){
   const sl=q.fmt==='slider', sameStep=sl&&Math.round(guessV/25)===Math.round(actualV/25);
   // "Spot on" only when both sit on the same step; an old free-slider answer can score a
   // full point from the step next to it, and then the two texts below differ.
-  const cls=ok?'ok':part?'part':'no',ic=ok?'✅':part?'😬':'❌',verdict=ok?(sl&&!sameStep?'Close enough!':'Spot on!'):part?'So close!':'Not quite';
+  const cls=ok?'ok':part?'part':'no',ic=mark(ok?'hit':part?'half':'miss',60),verdict=ok?(sl&&!sameStep?'Close enough!':'Spot on!'):part?'So close!':'Not quite';
   const scale=sl?`<div class="scale fb"><div class="scale-poles"><span>${esc(q.poles[0])}</span><span>${esc(q.poles[1])}</span></div>
       <div class="scale-line">${[0,25,50,75,100].map(v=>`<i style="left:${v}%"></i>`).join('')}<span class="them" style="left:${actualV}%"></span><span class="you" style="left:${guessV}%"></span></div>
       <div class="scale-legend"><span><b class="lt"></b>${esc(oppN)}</span><span><b class="ly"></b>You</span></div></div>`:'';
@@ -1266,12 +1337,12 @@ function fbHTML(q,guessV,actualV,oppN,idx){
     <div class="qlabel">Guess ${esc(oppN)}</div>
     <div class="qtext" style="font-size:19px; margin-bottom:16px">${esc(q.label)}</div></div>
     <div class="fbig">${ic}</div><div class="fbverdict ${cls}">${verdict}</div>${note}${scale}
-    <div class="fbrow them"><span class="lbl">${esc(oppN)} answered</span><b>${esc(answerText(q,actualV))}</b><span class="qshare" onclick="shareFb('${q.id}',${actualV})" title="Quote this in WhatsApp">📤</span></div>
+    <div class="fbrow them"><span class="lbl">${esc(oppN)} answered</span><b>${esc(answerText(q,actualV))}</b>${shareBtn(`shareFb('${q.id}',${actualV})`,'Share this answer')}</div>
     <div class="fbrow"><span class="lbl">You guessed</span><b>${esc(answerText(q,guessV))}</b></div>`;
 }
 function duelHeader(){
   const myW=myRole==='a'?D.wins_a:D.wins_b, opW=myRole==='a'?D.wins_b:D.wins_a;
-  let p='',o='';for(let i=0;i<WIN_TARGET;i++){p+=`<span class="pip ${i<myW?'me':''}"></span>`;o+=`<span class="pip ${i<opW?'op':''}"></span>`;}
+  let p='',o='';for(let i=0,n=targetOf(D);i<n;i++){p+=`<span class="pip ${i<myW?'me':''}"></span>`;o+=`<span class="pip ${i<opW?'op':''}"></span>`;}
   return `<div class="wins"><span class="me">You ${myW}</span><span class="dash">vs</span><span class="op">${opW} ${esc(oppName)}</span></div><div class="pips">${p}<span style="width:8px"></span>${o}</div>`;
 }
 async function openDuel(id){
@@ -1281,7 +1352,7 @@ async function openDuel(id){
   D=duel;myRole=D.a===me.id?'a':'b';oppId=myRole==='a'?D.b:D.a;oppName=myRole==='a'?D.b_name:D.a_name;
   let {data:rounds}=await sb.from('rounds').select('*').eq('duel_id',id).order('round_no');
   RND=canonRounds(rounds);
-  if(D.status!=='finished'&&(D.wins_a>=WIN_TARGET||D.wins_b>=WIN_TARGET)){await finishByWins();return duelResult();}
+  if(D.status!=='finished'&&(D.wins_a>=targetOf(D)||D.wins_b>=targetOf(D))){await finishByWins();return duelResult();}
   if(D.status==='finished')return duelResult();
   let cur=RND[RND.length-1];
   if(cur&&roundStage(cur).stage==='done'){
@@ -1294,14 +1365,22 @@ async function openDuel(id){
     RND.push(nxt);cur=nxt;
   }
   if(!cur){toast('No round');return goHome();}
-  playRound=cur;matchScreen(cur);
+  playRound=cur;
+  // The player who finishes a round usually starts the next one in the same sitting, so
+  // the other player would never be shown how the round went. The newest finished round
+  // they have not seen comes first; "Continue" then leads on to the current round.
+  const lastDone=[...RND].reverse().find(r=>r.a_correct!=null);
+  if(lastDone&&lastDone!==cur&&seenNo()<lastDone.round_no)return roundResult(lastDone);
+  const nx=roundStage(cur).turn!==myRole?await nextTurnDuel(D.id):null;
+  if(!D||D.id!==id)return;
+  matchScreen(cur,nx);
 }
-function matchScreen(cur){
+function matchScreen(cur,nx){
   $top.textContent='Duel';
   const resolved=RND.filter(r=>r.a_correct!=null);
   const rows=resolved.map(r=>{const myC=myRole==='a'?r.a_correct:r.b_correct,opC=myRole==='a'?r.b_correct:r.a_correct;
-    const ic=r.winner===me.id?'🟢':r.winner?'🔴':'🤝';
-    return `<div class="duel-row" onclick="viewRound(${r.round_no})"><div class="meta"><div class="t">Round ${dispNo(r)} ${ic}</div><div class="s">You ${myC} – ${opC} ${esc(oppName)}</div></div><span class="badge wait">View</span></div>`;}).join('');
+    const res=r.winner===me.id?['won','Won']:r.winner?['lost','Lost']:['draw','Tied'];
+    return `<div class="duel-row" onclick="viewRound(${r.round_no})"><div class="meta"><div class="t">Round ${dispNo(r)}</div><div class="s">You ${myC} – ${opC} ${esc(oppName)}</div></div><span class="badge ${res[0]}">${res[1]}</span></div>`;}).join('');
   const st=roundStage(cur), myTurn=st.turn===myRole;
   // The screen opens with what is going on right now: whose turn it is, in the
   // biggest type, and one line on what that turn consists of. (This used to be a
@@ -1309,10 +1388,12 @@ function matchScreen(cur){
   let head,sub,action;
   if(myTurn){
     // Label the action the player wants ("play the round"), not the mechanics of it.
-    const label=st.stage==='s_guess'?`Guess ${esc(oppName)}`
+    // All that is left for this player is guessing: also true when their own answers came
+    // in earlier (an invite link carries them), and then the button must say so too.
+    const selfDone=(cur[myRole+'_self']||[]).length===cur.question_ids.length;
+    const label=(st.stage==='s_guess'||selfDone)?`Guess ${esc(oppName)}`
       :(st.stage==='s_self'&&dispNo(cur)===1)?'Start the duel'   // only the very first move
       :`Play round ${dispNo(cur)}`;
-    const selfDone=(cur[myRole+'_self']||[]).length===cur.question_ids.length;
     head='Your turn';
     sub=st.stage==='s_self'?`Answer ${ROUND_Q} questions about yourself. Then it’s ${esc(oppName)}’s turn.`
       :(st.stage==='s_guess'||selfDone)?`${esc(oppName)} has answered. Guess what they said to finish round ${dispNo(cur)}.`
@@ -1322,7 +1403,7 @@ function matchScreen(cur){
   } else {
     head=`Waiting for ${esc(oppName)}`;
     sub=`It’s their turn in round ${dispNo(cur)}.`;
-    action=`<button class="btn secondary" onclick="nudge()">Nudge ${esc(oppName)}</button><button class="btn ghost" onclick="backToOpponent()">Back</button>`;
+    action=waitButtons(nx,cur);
   }
   screen.innerHTML=`<div class="mt"><h2 class="${myTurn?'turnhead':''}">${head}</h2><p class="sub" style="margin-bottom:10px">${sub}</p></div>${duelHeader()}
     ${resolved.length?`<div class="section-t">Rounds so far</div>${rows}`:''}
@@ -1362,10 +1443,12 @@ function dgRender(){
   $top.textContent=`Round ${dispNo(r)} · ${DG.idx+1}/${ROUND_Q}`;
   // DG.await = the ONE input this screen accepts; handlers consume it, so a double-tap
   // (second click on the already-replaced button) is dropped instead of skipping a question.
+  // The round is decided by this turn only if the other player's guesses are already in.
+  const oppR=myRole==='a'?'b':'a', decides=(r[oppR+'_guesses']||[]).length===r.question_ids.length;
   if(DG.fb){
     DG.await={k:'fb'};
     screen.innerHTML=`${fbHTML(q,DG.fb.guess,DG.fb.actual,oppName,DG.idx)}
-      <div class="footer-btn"><button class="btn" onclick="dgFbNext()">${DG.idx<ROUND_Q-1?'Next question':'See the round result'}</button></div>`;
+      <div class="footer-btn"><button class="btn" onclick="dgFbNext()">${DG.idx<ROUND_Q-1?'Next question':decides?'See the round result':'Finish my turn'}</button></div>`;
     return;
   }
   const self=DG.phase==='self';
@@ -1420,27 +1503,36 @@ async function computeResolve(r){
   const {data:allR}=await sb.from('rounds').select('*').eq('duel_id',D.id);
   let wa=0,wb=0;canonRounds(allR).forEach(x=>{if(x.winner===D.a)wa++;else if(x.winner===D.b)wb++;});
   let patch={wins_a:wa,wins_b:wb,updated_at:new Date().toISOString()};
-  if(wa>=WIN_TARGET||wb>=WIN_TARGET){patch.status='finished';patch.winner=wa>wb?D.a:D.b;}
+  if(wa>=targetOf(D)||wb>=targetOf(D)){patch.status='finished';patch.winner=wa>wb?D.a:D.b;}
   await sb.from('duels').update(patch).eq('id',D.id).eq('status','active');D={...D,...patch}; // an ended duel keeps its score
+}
+// One guess in a result list: the guess, and under it the real answer. When both read
+// the same, the second line would only repeat the first, so it is left out.
+function guessLines(ic,who,guess,whoSaid,actual){
+  return `<div class="line"><span>${ic}${who} <b>${esc(guess)}</b></span>${guess===actual?'':`<span class="said">${whoSaid} <b>${esc(actual)}</b></span>`}</div>`;
 }
 function roundRevealHtml(r){
   const myG=myRole==='a'?r.a_guesses:r.b_guesses,opG=myRole==='a'?r.b_guesses:r.a_guesses;
   const mySelf=myRole==='a'?r.a_self:r.b_self,opSelf=myRole==='a'?r.b_self:r.a_self;
   return r.question_ids.map((qid,i)=>{const q=QBYID[qid];
-    const ic1=scoreOne(q,myG[i],opSelf[i])>=1?'🟢':scoreOne(q,myG[i],opSelf[i])>0?'🟡':'🔴';
-    const ic2=scoreOne(q,opG[i],mySelf[i])>=1?'🟢':scoreOne(q,opG[i],mySelf[i])>0?'🟡':'🔴';
-    return `<div class="ovrow"><div class="q">${esc(q.label)} <span class="qshare" onclick="shareAnswer('${qid}',${r.round_no})" title="Quote their answer in WhatsApp">📤</span></div>
-      <div class="line"><span>${ic1} You: <b>${esc(answerText(q,myG[i]))}</b></span><span>${esc(oppName)} said <b>${esc(answerText(q,opSelf[i]))}</b></span></div>
-      <div class="line" style="margin-top:4px"><span>${ic2} ${esc(oppName)} guessed <b>${esc(answerText(q,opG[i]))}</b></span><span>You said <b>${esc(answerText(q,mySelf[i]))}</b></span></div></div>`;}).join('');
+    const ic1=scoreMark(scoreOne(q,myG[i],opSelf[i])), ic2=scoreMark(scoreOne(q,opG[i],mySelf[i]));
+    return `<div class="ovrow"><div class="q">${esc(q.label)} ${shareBtn(`shareAnswer('${qid}',${r.round_no})`,'Share their answer')}</div>
+      ${guessLines(ic1,'You guessed',answerText(q,myG[i]),esc(oppName)+' said',answerText(q,opSelf[i]))}
+      ${guessLines(ic2,esc(oppName)+' guessed',answerText(q,opG[i]),'You said',answerText(q,mySelf[i]))}</div>`;}).join('');
 }
 // seen-tracking with in-memory fallback: if localStorage is unavailable (e.g. private
 // browsing), the session memory still breaks the "Continue shows the same result" loop.
 window._seen=window._seen||{};
-function seenNo(){const k='dq_seen_'+D.id+'_'+me.id;let v=window._seen[k]||0;try{v=Math.max(v,+localStorage.getItem(k)||0);}catch(e){}return v;}
+function seenFor(id){const k='dq_seen_'+id+'_'+me.id;let v=window._seen[k]||0;try{v=Math.max(v,+localStorage.getItem(k)||0);}catch(e){}return v;}
+function seenNo(){return seenFor(D.id);}
+// The same for the end of a duel: has this player opened the final result?
+function finSeen(id){const k='dq_fin_'+id+'_'+me.id;if(window._seen[k])return true;try{return !!localStorage.getItem(k);}catch(e){return false;}}
+function markFinSeen(id){const k='dq_fin_'+id+'_'+me.id;window._seen[k]=1;try{localStorage.setItem(k,1);}catch(e){}}
 function markSeen(n){const k='dq_seen_'+D.id+'_'+me.id;window._seen[k]=Math.max(window._seen[k]||0,n);try{if((+localStorage.getItem(k)||0)<n)localStorage.setItem(k,n);}catch(e){}}
 // one share pipe for everything: native share sheet if available, else WhatsApp web link
 function shareOut(msg){if(navigator.share)navigator.share({text:msg}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');}
-function nudge(){shareOut(`It’s your turn in our DeepQuiz duel 👀\n${baseUrl()}#vs=${slugName(me.username)}`);}
+function nudge(onlyGuess){const link=`${baseUrl()}#vs=${slugName(me.username)}`;
+  shareOut(onlyGuess?`I’ve answered. Now guess what I said 👀\n${link}`:`It’s your turn in our DeepQuiz duel 👀\n${link}`);}
 // quote the opponent's answer into WhatsApp — the conversation happens in the chat
 function shareAnswer(qid,roundNo){
   const r=RND.find(x=>x.round_no===roundNo);if(!r)return;
@@ -1458,43 +1550,85 @@ function shareFb(qid,v){const q=QBYID[qid];if(!q)return;
   shareOut(`${n}’s answer to “${q.label}”: “${answerText(q,v)}” 👀 ${baseUrl()}`);}
 // gentle, dismissible "add to home screen" hint (PWA). Android gets the real install
 // prompt (captured via beforeinstallprompt); iOS only allows the manual Share-menu way.
+function isInstalled(){try{return window.matchMedia('(display-mode: standalone)').matches||!!navigator.standalone;}catch(e){return false;}}
+// How to get the app onto the home screen in this browser; '' where the browser has no way.
+function installText(){
+  const ua=navigator.userAgent, ios=/iphone|ipad|ipod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  if(ios)return 'Tap <b>Share</b>, then <b>“Add to Home Screen”</b>.';
+  if(/Macintosh/.test(ua)&&/Safari/.test(ua)&&!/Chrome|Chromium|Edg\//.test(ua))return 'In Safari, open the <b>File</b> menu and choose <b>“Add to Dock”</b>.';
+  if(/Firefox/.test(ua)&&!/Android/.test(ua))return '';
+  return 'Open your browser menu and choose <b>“Add to Home Screen”</b> or <b>“Install”</b>.';
+}
+function installNow(){const e=window._instEvt;if(!e)return;window._instEvt=null;e.prompt();}
+// The hint on the home screen can be closed for good; the same information stays on the
+// account page, so closing it never makes installing impossible to find.
 function installHint(){
-  try{
-    if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone)return '';
-    if(localStorage.getItem('dq_nohint'))return '';
-  }catch(e){return '';}
-  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(isInstalled())return '';
+  try{if(localStorage.getItem('dq_nohint'))return '';}catch(e){return '';}
+  const t=installText();
   const inner=window._instEvt
-    ?`<span>📲 <b style="cursor:pointer;text-decoration:underline" onclick="window._instEvt.prompt()">Install DeepQuiz</b> and keep it on your home screen.</span>`
-    :(ios?`<span>📲 Keep DeepQuiz on your home screen: tap <b>Share</b>, then <b>“Add to Home Screen”</b>.</span>`
-         :`<span>📲 Keep DeepQuiz on your home screen: open your browser menu and choose <b>“Add to Home Screen”</b>.</span>`);
-  return `<div class="install">${inner}<span class="x" onclick="this.parentElement.remove();try{localStorage.setItem('dq_nohint',1)}catch(e){}">✕</span></div>`;
+    ?`<span><b style="cursor:pointer;text-decoration:underline" onclick="installNow()">Install DeepQuiz</b> and keep it on your home screen.</span>`
+    :(t?`<span>Keep DeepQuiz on your home screen: ${t.charAt(0).toLowerCase()+t.slice(1)}</span>`:'');
+  if(!inner)return '';
+  return `<div class="install">${inner}<span class="x" role="button" aria-label="Hide this hint" onclick="this.parentElement.remove();try{localStorage.setItem('dq_nohint',1)}catch(e){}">✕</span></div>`;
+}
+// ---------- ACCOUNT ----------
+function accountScreen(){
+  if(!me||!me.username)return route();
+  if(me.mustChangePw)return passwordScreen(true);
+  topRight();
+  const t=installText();
+  const inst=isInstalled()?'':window._instEvt
+    ?`<div class="duel-row" onclick="installNow()"><div class="meta"><div class="t">Install DeepQuiz</div><div class="s">Keeps it on your home screen like an app.</div></div></div>`
+    :(t?`<div class="acct-note"><b>Keep DeepQuiz on your home screen</b>${t}</div>`:'');
+  screen.innerHTML=`<div class="mt"><h2>Your account</h2><p class="sub">You’re logged in as <b>${esc(me.username)}</b>.</p></div>
+    <div class="mt"><div class="duel-row" onclick="passwordScreen(false)"><div class="meta"><div class="t">Change password</div></div></div>${inst}</div>
+    <div class="footer-btn stack"><button class="btn secondary" onclick="doLogout()">Log out</button>
+      <button class="btn ghost" onclick="goHome()">Back</button></div>`;
 }
 function roundResult(r){
   markSeen(r.round_no);
   const myC=myRole==='a'?r.a_correct:r.b_correct,opC=myRole==='a'?r.b_correct:r.a_correct;
   const iWon=r.winner===me.id,tie=!r.winner;$top.textContent=`Round ${dispNo(r)}`;
   const finished=D.status==='finished';
-  screen.innerHTML=`<div class="center mt"><div class="big-emoji">${tie?'🤝':iWon?'🎉':'😬'}</div>
+  screen.innerHTML=`<div class="center mt">${big(tie?'level':iWon?'starMe':'starThem')}
     <h2>${tie?'Round tied':iWon?'You win the round!':esc(oppName)+' wins the round'}</h2>
     <p class="sub">You ${myC} · ${esc(oppName)} ${opC}</p></div>${duelHeader()}
     <div class="section-t">This round</div>${roundRevealHtml(r)}
     <div class="footer-btn stack">${finished?`<button class="btn" onclick="duelResult()">See the final result</button>`:`<button class="btn" onclick="openDuel('${D.id}')">Continue</button>
       <button class="btn ghost" onclick="backToOpponent()">Back</button>`}</div>`;
 }
-function duelWaiting(r){
+// After a move there is always something to do next: another duel where it is your turn,
+// or a nudge and a new challenge. At most two actions plus Back.
+async function nextTurnDuel(exceptId){try{await buildOpp();}catch(e){return null;}
+  return OPP.find(g=>g.kind==='turn'&&g.active&&g.active.id!==exceptId)||null;}
+function waitButtons(nx,r){
+  // when all that is left in the round is their guess, the nudge says so
+  const o=myRole==='a'?'b':'a',full=x=>x&&x.length===r.question_ids.length,onlyGuess=full(r[o+'_self'])&&full(r[myRole+'_self'])?1:0;
+  return (nx?`<button class="btn" onclick="duelBack='home';openDuel('${nx.active.id}')">Next duel: ${esc(nx.name)}</button>
+      <button class="btn secondary" onclick="nudge(${onlyGuess})">Nudge ${esc(oppName)}</button>`
+    :`<button class="btn" onclick="nudge(${onlyGuess})">Nudge ${esc(oppName)}</button>
+      <button class="btn secondary" onclick="challengeScreen()">Challenge someone else</button>`)
+    +`<button class="btn ghost" onclick="backToOpponent()">Back</button>`;
+}
+async function duelWaiting(r){
+  const id=D.id;spin();
+  const nx=await nextTurnDuel(id);
+  if(!D||D.id!==id||!screen.querySelector('.spin'))return; // the player went somewhere else meanwhile
   $top.textContent=`Round ${dispNo(r)}`;
-  screen.innerHTML=`<div class="mt2 center"><div class="big-emoji">⏳</div><h2>Your move is in!</h2>
-    <p class="sub mt">Now it's <b style="color:var(--text)">${esc(oppName)}</b>'s turn for round ${dispNo(r)}. You'll see the result once they play.</p></div>
-    ${duelHeader()}<div class="footer-btn stack"><button class="btn" onclick="nudge()">Nudge ${esc(oppName)}</button><button class="btn ghost" onclick="backToOpponent()">Back</button></div>`;
+  const o=myRole==='a'?'b':'a',full=x=>x&&x.length===r.question_ids.length,onlyGuess=full(r[o+'_self'])&&full(r[myRole+'_self']);
+  const name=`<b style="color:var(--text)">${esc(oppName)}</b>`;
+  screen.innerHTML=`<div class="mt2 center">${big('wait')}<h2>Your move is in!</h2>
+    <p class="sub mt">${onlyGuess?`Now ${name} guesses your answers. That decides round ${dispNo(r)}.`:`Now it’s ${name}’s turn for round ${dispNo(r)}. After that, you guess their answers.`}</p></div>
+    ${duelHeader()}<div class="footer-btn stack">${waitButtons(nx,r)}</div>`;
 }
 async function createNextRound(){
-  if(D.wins_a>=WIN_TARGET||D.wins_b>=WIN_TARGET)return null;
+  if(D.wins_a>=targetOf(D)||D.wins_b>=targetOf(D))return null;
   const roundNo=(RND.length?Math.max(...RND.map(r=>r.round_no)):0)+1;
   const hard=await usedQuestionsBetween(D.a,D.b);
   RND.forEach(r=>(r.question_ids||[]).forEach(id=>hard.add(id)));
   const soft=await softUsedFor(D.a,D.b);
-  const pool=pickPool(roundNo,hard,soft,D.spicy!==false);
+  const pool=pickPool(pairDepth(hard),hard,soft,D.spicy!==false);
   if(pool.length<ROUND_Q)return null;
   // list-select, NOT maybeSingle: maybeSingle errors on duplicate rows, which used to make
   // every open insert yet another copy of the same round.
@@ -1513,18 +1647,19 @@ async function duelResult(){
   let h2hMe=0,h2hOp=0;(all||[]).forEach(d=>{if(d.winner===me.id)h2hMe++;else if(d.winner===oppId)h2hOp++;});
   let ov='';RND.forEach(r=>{if(r.a_correct==null)return;
     const rMy=myRole==='a'?r.a_correct:r.b_correct,rOp=myRole==='a'?r.b_correct:r.a_correct;
-    const ric=r.winner===me.id?'🟢':r.winner?'🔴':'🤝';
-    ov+=`<div class="section-t">Round ${dispNo(r)} ${ric} · You ${rMy} – ${rOp}</div>`+roundRevealHtml(r);});
+    const res=r.winner===me.id?'Won':r.winner?'Lost':'Tied';
+    ov+=`<div class="section-t">Round ${dispNo(r)} · ${res} ${rMy}–${rOp}</div>`+roundRevealHtml(r);});
   $top.textContent='Result';
+  if(D.status==='finished'){markFinSeen(D.id);if(RND.length)markSeen(Math.max(...RND.map(r=>r.round_no)));}
   const early=endedEarly(D);
-  screen.innerHTML=`<div class="center mt"><div class="big-emoji">${early?'💤':tie?'🤝':iWon?'🏆':'👑'}</div>
+  screen.innerHTML=`<div class="center mt">${big(early?'early':tie?'level':iWon?'cupMe':'cupThem')}
     <h2>${early?'Ended early':tie?'Draw!':iWon?'You win!':esc(oppName)+' wins'}</h2>
     <p class="sub">${myW}–${opW} vs ${esc(oppName)} · Head-to-head: ${h2hMe}–${h2hOp}</p></div>
     ${ov||'<p class="sub center" style="margin-top:14px">No round was finished in this duel.</p>'}
     <div class="footer-btn stack"><button class="btn" onclick="rematch()">Rematch ${esc(oppName)}</button>
       <button class="btn ghost" onclick="backToOpponent()">Back</button></div>`;
 }
-async function rematch(){const {data:ex}=await sb.from('duels').select('id').or(`and(a.eq.${me.id},b.eq.${oppId}),and(a.eq.${oppId},b.eq.${me.id})`).eq('status','active').order('updated_at',{ascending:false}).limit(1);if(ex&&ex.length)return openDuel(ex[0].id);await createDuelWith({id:oppId,username:oppName},D.spicy!==false);}
+async function rematch(){const {data:ex}=await sb.from('duels').select('id').or(`and(a.eq.${me.id},b.eq.${oppId}),and(a.eq.${oppId},b.eq.${me.id})`).eq('status','active').order('updated_at',{ascending:false}).limit(1);if(ex&&ex.length)return openDuel(ex[0].id);await createDuelWith({id:oppId,username:oppName},D.spicy!==false,true);}
 
 // ---------- LEADERBOARD ----------
 async function leaderboard(){
@@ -1539,7 +1674,7 @@ async function leaderboard(){
       if(!opGuess||!mySelf)return;acc[oid]=acc[oid]||{name:opName,c:0,t:0};
       r.question_ids.forEach((qid,i)=>{acc[oid].t++;acc[oid].c+=scoreOne(QBYID[qid],opGuess[i],mySelf[i]);});});}
   const rows=Object.values(acc).map(s=>[s.name,s.t?Math.round(s.c/s.t*100):0,s.t]).filter(r=>r[2]>0).sort((a,b)=>b[1]-a[1]);
-  const body=rows.length?rows.map(([n,p],i)=>`<div class="lb-row ${i===0?'top':''}"><span class="lb-rank">${i===0?'👑':'#'+(i+1)}</span><span class="lb-name">${esc(n)}</span><span class="lb-pct">${p}%</span></div>`).join(''):'<p class="sub">No one has guessed you yet. Challenge a friend!</p>';
+  const body=rows.length?rows.map(([n,p],i)=>`<div class="lb-row ${i===0?'top':''}"><span class="lb-rank">#${i+1}</span><span class="lb-name">${esc(n)}</span><span class="lb-pct">${p}%</span></div>`).join(''):'<p class="sub">No one has guessed you yet. Challenge a friend!</p>';
   screen.innerHTML=`<div class="mt center"><h2>Who knows me best</h2><p class="sub">Ranked by how well friends guess your answers.</p></div>
     <div class="mt">${body}</div><div class="footer-btn"><button class="btn ghost" onclick="goHome()">Back</button></div>`;
 }
@@ -1547,6 +1682,37 @@ async function leaderboard(){
 // ---------- shared input ----------
 // One layout for every question screen: progress, one coloured line that says whose
 // answer is wanted, the question, the answers. Everything else sits quietly below.
+// ---------- MARKS ----------
+// Drawn marks instead of emojis. Emojis look different on every phone and bring their own
+// colours; these use the app's ink and palette, and each one has a single meaning:
+// hit / half / miss = a guess, star = a round, cup = a duel (gold: you, butter: the
+// other person), two bars = level, hourglass = waiting, moon = ended early.
+const MK=(()=>{const K='#1B1B1B',G='#17703C',R='#C9281C',O='#A84D08',B='#FBE9B8',W='#F6CF57',BL='#1D4ED8',P='#F4EFE4';
+  const o=`stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  const star=Array.from({length:10},(_,k)=>{const a=(-90+k*36)*Math.PI/180,r=k%2?12.5:28;return (32+r*Math.cos(a)).toFixed(1)+','+(34+r*Math.sin(a)).toFixed(1);}).join(' ');
+  const cup=f=>`<path d="M19 15H10v4a10 10 0 0 0 10 10M45 15h9v4a10 10 0 0 1-10 10" fill="none" ${o}/><path d="M19 9h26v17a13 13 0 0 1-26 0z" fill="${f}" ${o}/><path d="M29 39h6v8h-6z" fill="${f}" ${o}/><path d="M20 47h24v8H20z" fill="${f}" ${o}/>`;
+  return {
+    hit:`<circle cx="32" cy="32" r="27" fill="${G}" ${o}/><path d="M20 33.5l8.5 8.5L45 24.5" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`,
+    half:`<circle cx="32" cy="32" r="27" fill="${B}"/><path d="M32 5a27 27 0 0 0 0 54z" fill="${O}"/><circle cx="32" cy="32" r="27" fill="none" ${o}/>`,
+    miss:`<circle cx="32" cy="32" r="27" fill="${R}" ${o}/><path d="M23 23l18 18M41 23L23 41" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`,
+    starMe:`<polygon points="${star}" fill="${W}" ${o}/>`, starThem:`<polygon points="${star}" fill="${B}" ${o}/>`,
+    cupMe:cup(W), cupThem:cup(B),
+    level:`<rect x="9" y="16" width="46" height="13" rx="6.5" fill="${BL}" ${o}/><rect x="9" y="35" width="46" height="13" rx="6.5" fill="${B}" ${o}/>`,
+    wait:`<path d="M21 9v7c0 10 11 12 11 16s-11 6-11 16v7h22v-7c0-10-11-12-11-16s11-6 11-16V9z" fill="#fff" ${o}/><path d="M24.5 17h15c-1 6-5.5 9-7.5 12.5-2-3.5-6.5-6.5-7.5-12.5zM23.5 55c0-11 17-11 17 0z" fill="${O}"/><path d="M16 9h32M16 55h32" fill="none" stroke="${K}" stroke-width="4" stroke-linecap="round"/>`,
+    early:`<path d="M39 7a26 26 0 1 0 18 34A21 21 0 0 1 39 7z" fill="#DDD6C6" ${o}/>`,
+    send:`<path d="M7 30L57 9 41 56 30 37z" fill="${R}" ${o}/><path d="M57 9L30 37" fill="none" ${o}/>`,
+    berg:`<g transform="translate(-2 -3) scale(.68)"><g stroke="${K}" stroke-width="5.2" stroke-linejoin="round"><path fill="#fff" d="M29,39 L45,10 L54,25 L60,17 L71,39 z"/><path fill="${R}" d="M13,39 H87 L79,67 L57,93 L42,85 L24,66 z"/></g><text x="51" y="76" font-size="41" text-anchor="middle" fill="${P}" style="font-family:var(--head);font-weight:800">?</text><path d="M6,39 H94" stroke="${K}" stroke-width="5.2" stroke-linecap="round"/></g>`,
+    // small versions for running text: no ink outline, it would be a hairline at this size
+    sHit:`<circle cx="32" cy="32" r="30" fill="${G}"/><path d="M18 33l10 10 18-20" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`,
+    sHalf:`<circle cx="32" cy="32" r="27" fill="${B}" stroke="${O}" stroke-width="6"/><path d="M32 5a27 27 0 0 0 0 54z" fill="${O}"/>`,
+    sMiss:`<circle cx="32" cy="32" r="30" fill="${R}"/><path d="M21 21l22 22M43 21L21 43" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>`
+  };})();
+function mark(name,size,label){return `<svg class="mk" width="${size}" height="${size}" viewBox="0 0 64 64" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}>${MK[name]}</svg>`;}
+function big(name){return `<div class="bigmark">${mark(name,60)}</div>`;}
+// the mark in front of a guess in a list: full point, half point, no point
+function scoreMark(s){return `<span class="mks">${s>=1?mark('sHit',14,'Right'):s>0?mark('sHalf',14,'Half a point'):mark('sMiss',14,'Wrong')}</span>`;}
+const SHARE_ICON=`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5L6 12l12 7" fill="none" stroke="#1B1B1B" stroke-width="1.8"/><circle cx="18" cy="5" r="3.2" fill="#1B1B1B"/><circle cx="6" cy="12" r="3.2" fill="#1B1B1B"/><circle cx="18" cy="19" r="3.2" fill="#1B1B1B"/></svg>`;
+function shareBtn(call,label){return `<span class="qshare" role="button" aria-label="${label}" title="${label}" onclick="${call}">${SHARE_ICON}</span>`;}
 function progHTML(idx,total){return `<div class="prog">${Array.from({length:total},(_,i)=>`<span class="${i<idx?'done':i===idx?'cur':''}"></span>`).join('')}</div>`;}
 function qScreen({q,mode,name,said,handler,idx,total}){
   const meta=lvlMeta(q.lvl);
@@ -1556,7 +1722,7 @@ function qScreen({q,mode,name,said,handler,idx,total}){
       <div id="body">${inputHTML(q,handler,mode,name,said)}</div>
       ${said!=null&&q.fmt!=='slider'?`<div class="yousaid">You said: <b>${esc(answerText(q,said))}</b></div>`:''}
     </div>
-    <div class="qfoot"><span class="pill l${q.lvl}">${meta.emoji} ${meta.name}</span><span class="qshare" onclick="shareQuestion('${q.id}')" title="Share this question">📤</span></div>`;
+    <div class="qfoot"><span class="pill l${q.lvl}"><i class="lvdot"></i>${meta.name}</span>${shareBtn(`shareQuestion('${q.id}')`,'Share this question')}</div>`;
 }
 function inputHTML(q,h,mode,name,said){
   if(q.fmt==='binary')return `<div class="binary">${q.options.map((o,i)=>`<button class="opt" data-i="${i}" onclick="onPick('${h}',${i})">${esc(o)}</button>`).join('')}</div>`;
