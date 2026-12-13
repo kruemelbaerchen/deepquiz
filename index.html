@@ -57,7 +57,7 @@
   .logo{font-family:var(--head); font-weight:800; font-size:19px; letter-spacing:-.3px; color:var(--accent);}
   .btn{font-family:var(--body); background:var(--text); color:var(--paper); border:1.5px solid var(--text); padding:15px; border-radius:8px;
     font-size:16px; font-weight:700; width:100%; cursor:pointer; transition:transform .12s;}
-  .btn:active{transform:scale(.98);} .btn:disabled{opacity:.5; cursor:default;}
+  .btn:active{transform:scale(.98);} .btn:disabled{background:transparent; color:var(--muted); border-color:var(--soft); cursor:default;}
   .btn.secondary{background:transparent; color:var(--text); border-color:var(--text);}
   .btn.ghost{background:transparent; color:var(--muted); border-color:var(--soft);}
   .pill{display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:4px 10px; border-radius:99px; border:1.5px solid var(--soft);}
@@ -70,7 +70,6 @@
   .prog span.done{background:var(--muted);} .prog span.cur{background:var(--text);}
   .spicy-row{display:flex; align-items:center; gap:10px; background:var(--card); border:1.5px solid var(--line); border-radius:8px; padding:12px 14px; font-size:14px; cursor:pointer; margin-top:8px;}
   .spicy-row input{width:18px; height:18px; accent-color:var(--text); cursor:pointer; flex-shrink:0;}
-  .slider-val{text-align:center; font-weight:800; color:var(--text); font-size:15px; margin-top:10px;}
   .qshare{cursor:pointer; opacity:.85; font-size:16px; margin-left:auto; padding:2px 5px;}
   .qshare:hover{opacity:1;}
   .fbrow .qshare{margin-left:10px; flex-shrink:0;}
@@ -90,12 +89,34 @@
   .opt{font-family:var(--head); background:var(--card); color:var(--text); border:1.5px solid var(--line); border-radius:8px; padding:15px 16px; font-size:17px; font-weight:700; cursor:pointer; transition:.15s; text-align:left;}
   .opt:hover{box-shadow:inset 0 0 0 1px var(--line);}
   .binary{display:flex; gap:12px;} .binary .opt{flex:1; text-align:center; padding:28px 12px; font-size:19px;}
-  .slider-wrap{margin:10px 0 6px;}
-  .slider-labels{display:flex; justify-content:space-between; color:var(--muted); font-size:13px; margin-bottom:16px; gap:12px;}
-  .slider-labels span{flex:1;} .slider-labels span:last-child{text-align:right;}
-  input[type=range]{width:100%; -webkit-appearance:none; appearance:none; height:9px; border-radius:99px; background:var(--track); outline:none;}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:32px; height:32px; border-radius:50%; background:#fff; cursor:pointer; border:2.5px solid var(--text);}
-  input[type=range]::-moz-range-thumb{width:30px; height:30px; border-radius:50%; background:#fff; border:2.5px solid var(--text); cursor:pointer;}
+  /* Scale questions: five fixed steps instead of a free 0-100 slider, so a guess can be
+     exactly right. The steps are stored as 0/25/50/75/100, which the scoring rule already
+     treats as "same step = 1, next step = half" (see scoreOne). */
+  .scale{margin:10px 0 0;}
+  .scale-poles{display:flex; justify-content:space-between; color:var(--muted); font-size:13px; line-height:1.3; margin-bottom:12px; gap:16px;}
+  .scale-poles span{flex:1;} .scale-poles span:last-child{text-align:right;}
+  .scale-track{display:flex; justify-content:space-between; position:relative;}
+  .scale-track::before{content:''; position:absolute; left:22px; right:22px; top:50%; height:3px; margin-top:-1.5px; background:var(--text);}
+  .scale-dot{position:relative; width:44px; height:44px; border-radius:50%; border:2px solid var(--text); background:var(--card); cursor:pointer; padding:0; flex:none; transition:.12s;}
+  .scale-dot.on{background:var(--m,var(--text));}
+  .scale-you{display:flex; justify-content:space-between; margin-top:5px; height:15px;}
+  .scale-you span{width:44px; flex:none; text-align:center; white-space:nowrap; font-size:11px; font-weight:800; color:var(--blue); display:flex; justify-content:center;}
+  .scale-cap{font-family:var(--head); text-align:center; font-weight:700; font-size:18px; line-height:1.25; min-height:46px; margin-top:12px; display:flex; align-items:center; justify-content:center; color:var(--m,var(--text));}
+  .scale-cap.ask{font-family:var(--body); font-weight:500; font-size:14px; color:var(--muted);}
+  /* the same scale, read-only, on the feedback screen: their answer and your guess */
+  .scale.fb{margin:0 0 14px;}
+  .scale.fb .scale-line{position:relative; height:34px; margin:0 17px;}
+  .scale.fb .scale-line::before{content:''; position:absolute; left:0; right:0; top:50%; height:3px; margin-top:-1.5px; background:var(--text);}
+  .scale.fb i{position:absolute; top:50%; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:var(--text);}
+  .scale.fb .them{position:absolute; top:50%; width:34px; height:34px; margin:-17px 0 0 -17px; border-radius:50%; background:var(--them-bg); border:2px solid var(--text);}
+  .scale.fb .you{position:absolute; top:50%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:var(--blue); border:2px solid var(--card);}
+  .scale-legend{display:flex; justify-content:center; gap:18px; font-size:12px; color:var(--muted); margin-top:9px;}
+  .scale-legend span{display:flex; align-items:center; gap:6px;}
+  .scale-legend b{display:inline-block; border-radius:50%; flex:none;}
+  .scale-legend .lt{width:14px; height:14px; background:var(--them-bg); border:1.5px solid var(--text);} .scale-legend .ly{width:10px; height:10px; background:var(--blue);}
+  .fbnote{text-align:center; font-size:13px; color:var(--muted); margin:-8px 0 14px;}
+  /* a tapped answer shows for a moment before the next screen replaces it */
+  .opt.picked{background:var(--m,var(--text)) !important; color:#fff;}
   .footer-btn{margin-top:auto; padding-top:18px;} .stack{display:flex; flex-direction:column; gap:10px;}
   .center{text-align:center;} .mt{margin-top:18px;} .mt2{margin-top:26px;}
   .hint{font-size:12px; color:var(--muted); text-align:center; margin-top:10px; line-height:1.5;}
@@ -145,10 +166,6 @@
   .qmode .prog span.done{background:rgba(var(--m-rgb),.35);} .qmode .prog span.cur{background:var(--m);}
   .qlabel{font-family:var(--head); font-weight:800; font-size:16px; color:var(--m); margin:6px 0 8px;}
   .qmode .opt{background:var(--m-bg);}
-  .qmode .slider-val{color:var(--m);}
-  .qmode input[type=range]{background:rgba(var(--m-rgb),.3);} /* a plain track: a gradient would suggest a meaning the two ends don't have */
-  .qmode input[type=range]::-webkit-slider-thumb{border-color:var(--m);}
-  .qmode input[type=range]::-moz-range-thumb{border-color:var(--m);}
   .yousaid{font-size:13px; color:var(--muted); margin-top:16px; text-align:center;} .yousaid b{color:var(--blue);}
   .qfoot{margin-top:auto; padding-top:18px; display:flex; align-items:center; justify-content:space-between;}
   .qfoot .qshare{margin-left:0;}
@@ -159,14 +176,20 @@
   .fbrow{display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--card); border:1px solid var(--soft); border-radius:8px; padding:13px 15px; margin-bottom:10px; font-size:15px;}
   .fbrow .lbl{color:var(--muted);} .fbrow b{color:var(--text); font-weight:700;}
   .fbrow.them{background:var(--them-bg); border-color:var(--text);} .fbrow.them .lbl{color:#55504A;}
-  @media (max-width:430px){ body{padding:0;} .phone{width:100%; height:100vh; height:100dvh; max-height:none; border-radius:0; box-shadow:none;} }
+  /* On a phone the app fills the screen, so the page behind it must have the SAME colour
+     as the app. iPhones tint the area around the status bar with the page background and
+     fade it into the content; a darker backdrop showed up there as a smudged band. */
+  @media (max-width:430px){ html,body{background:var(--paper);} body{padding:0;} .phone{width:100%; height:100vh; height:100dvh; max-height:none; border-radius:0; box-shadow:none;} }
   /* Short screens (a phone held sideways): the framed card plus body padding was taller
      than the viewport, so the page itself scrolled. Use the full height instead. */
   @media (max-height:560px){ body{padding:0;} .phone{height:100vh; height:100dvh; max-height:none; border-radius:0; box-shadow:none;} }
   /* Installed on an iPhone the page can run under the status bar and the home indicator
      (viewport-fit=cover). Keep the logo and the bottom button clear of both; env() is 0
      everywhere else, so nothing moves on other devices. */
-  .topbar{padding-top:max(16px, env(safe-area-inset-top));}
+  /* iPhones (iOS 26) blur and tint whatever lies under the status bar, and that zone
+     reaches about 36px further down than the safe area says. So when there is a top
+     inset at all, start the logo 40px below it; with no inset this stays at 16px. */
+  .topbar{padding-top:max(16px, calc(env(safe-area-inset-top) + min(40px, env(safe-area-inset-top) * 100)));}
   .screen{padding-bottom:max(22px, env(safe-area-inset-bottom));}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -603,7 +626,12 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const val=id=>{const e=document.getElementById(id);return e?e.value.trim():'';};
 const lvlMeta=n=>LEVELS[n-1];
 const spin=()=>{screen.innerHTML='<div class="spin"></div>';};
-function answerText(q,v){if(v==null)return '—';return q.fmt==='slider'?(v>=50?q.poles[1]:q.poles[0])+' ('+v+')':q.options[v];}
+// Scale answers are one of five steps, stored as 0/25/50/75/100. Answers given on the old
+// free slider (any other number) keep their old wording with the number, so old rounds
+// read exactly as they were scored.
+function stepText(q,v){const i=Math.round(v/25);return i<=0?q.poles[0]:i===1?`Closer to ‘${q.poles[0]}’`:i===2?'In between':i===3?`Closer to ‘${q.poles[1]}’`:q.poles[1];}
+function onStep(v){return v%25===0;}
+function answerText(q,v){if(v==null)return '—';if(q.fmt!=='slider')return q.options[v];return onStep(v)?stepText(q,v):(v>=50?q.poles[1]:q.poles[0])+' ('+v+')';}
 function scoreOne(q,guess,actual){if(guess==null||actual==null)return 0;if(q.fmt==='slider'){const d=Math.abs(guess-actual);return d<=15?1:d<=30?0.5:0;}return guess===actual?1:0;}
 function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]];}return a;}
 function baseUrl(){return location.origin+location.pathname;}
@@ -1222,11 +1250,18 @@ function roundStage(r){
 }
 function fbHTML(q,guessV,actualV,oppN,idx){
   const s=scoreOne(q,guessV,actualV),ok=s>=1,part=s>0&&s<1;
-  const cls=ok?'ok':part?'part':'no',ic=ok?'✅':part?'😬':'❌',verdict=ok?'Spot on!':part?'So close!':'Not quite';
+  const sl=q.fmt==='slider', sameStep=sl&&Math.round(guessV/25)===Math.round(actualV/25);
+  // "Spot on" only when both sit on the same step; an old free-slider answer can score a
+  // full point from the step next to it, and then the two texts below differ.
+  const cls=ok?'ok':part?'part':'no',ic=ok?'✅':part?'😬':'❌',verdict=ok?(sl&&!sameStep?'Close enough!':'Spot on!'):part?'So close!':'Not quite';
+  const scale=sl?`<div class="scale fb"><div class="scale-poles"><span>${esc(q.poles[0])}</span><span>${esc(q.poles[1])}</span></div>
+      <div class="scale-line">${[0,25,50,75,100].map(v=>`<i style="left:${v}%"></i>`).join('')}<span class="them" style="left:${actualV}%"></span><span class="you" style="left:${guessV}%"></span></div>
+      <div class="scale-legend"><span><b class="lt"></b>${esc(oppN)}</span><span><b class="ly"></b>You</span></div></div>`:'';
+  const note=sl&&part&&onStep(guessV)&&onStep(actualV)?`<div class="fbnote">One step away counts half a point.</div>`:'';
   return `<div class="qmode guess">${progHTML(idx,ROUND_Q)}
     <div class="qlabel">Guess ${esc(oppN)}</div>
     <div class="qtext" style="font-size:19px; margin-bottom:16px">${esc(q.label)}</div></div>
-    <div class="fbig">${ic}</div><div class="fbverdict ${cls}">${verdict}</div>
+    <div class="fbig">${ic}</div><div class="fbverdict ${cls}">${verdict}</div>${note}${scale}
     <div class="fbrow them"><span class="lbl">${esc(oppN)} answered</span><b>${esc(answerText(q,actualV))}</b><span class="qshare" onclick="shareFb('${q.id}',${actualV})" title="Quote this in WhatsApp">📤</span></div>
     <div class="fbrow"><span class="lbl">You guessed</span><b>${esc(answerText(q,guessV))}</b></div>`;
 }
@@ -1514,21 +1549,36 @@ function qScreen({q,mode,name,said,handler,idx,total}){
   return `<div class="qmode ${mode}">${progHTML(idx,total)}
       <div class="qlabel">${mode==='self'?'About you':'Guess '+esc(name)}</div>
       <div class="qtext">${esc(q.label)}</div>
-      <div id="body">${inputHTML(q,handler)}</div>
-      ${said!=null?`<div class="yousaid">You said: <b>${esc(answerText(q,said))}</b></div>`:''}
+      <div id="body">${inputHTML(q,handler,mode,name,said)}</div>
+      ${said!=null&&q.fmt!=='slider'?`<div class="yousaid">You said: <b>${esc(answerText(q,said))}</b></div>`:''}
     </div>
     <div class="qfoot"><span class="pill l${q.lvl}">${meta.emoji} ${meta.name}</span><span class="qshare" onclick="shareQuestion('${q.id}')" title="Share this question">📤</span></div>`;
 }
-function inputHTML(q,h){
+function inputHTML(q,h,mode,name,said){
   if(q.fmt==='binary')return `<div class="binary">${q.options.map((o,i)=>`<button class="opt" data-i="${i}" onclick="onPick('${h}',${i})">${esc(o)}</button>`).join('')}</div>`;
   if(q.fmt==='mc')return `<div class="options">${q.options.map((o,i)=>`<button class="opt" data-i="${i}" onclick="onPick('${h}',${i})">${esc(o)}</button>`).join('')}</div>`;
-  return `<div class="slider-wrap"><div class="slider-labels"><span>${esc(q.poles[0])}</span><span>${esc(q.poles[1])}</span></div>
-    <input type="range" min="0" max="100" value="50" id="sld" oninput="document.getElementById('sldv').textContent=this.value"></div>
-    <div class="slider-val" id="sldv">50</div>
-    <button class="btn mt" onclick="onSlider('${h}')">Continue</button>`;
+  // Five steps between the two ends. Nothing is preselected, so "Continue" stays off until
+  // a step is chosen. While guessing, your own answer is marked under its step.
+  SCALE={q,v:null};
+  const mine=said!=null?Math.round(said/25):-1;
+  return `<div class="scale"><div class="scale-poles"><span>${esc(q.poles[0])}</span><span>${esc(q.poles[1])}</span></div>
+    <div class="scale-track">${[0,25,50,75,100].map(v=>`<button class="scale-dot" data-v="${v}" onclick="pickStep(${v})" aria-label="${esc(stepText(q,v))}"></button>`).join('')}</div>
+    ${mine>=0?`<div class="scale-you">${[0,1,2,3,4].map(i=>`<span>${i===mine?'You':''}</span>`).join('')}</div>`:''}</div>
+    <div class="scale-cap ask" id="sldv">${mode==='guess'?`Tap where you think ${esc(name)} is.`:'Tap where you are.'}</div>
+    <button class="btn" id="sldgo" disabled onclick="onSlider('${h}')">Continue</button>`;
 }
-function onPick(h,i){if(h==='gpself')gpSelf(i);else if(h==='gpguess')gpGuess(i);else if(h==='dgself')dgSelf(i);else if(h==='dgguess')dgGuess(i);else if(h==='su')suAnswer(i);}
-function onSlider(h){const v=+document.getElementById('sld').value;if(h==='gpself')gpSelf(v);else if(h==='gpguess')gpGuess(v);else if(h==='dgself')dgSelf(v);else if(h==='dgguess')dgGuess(v);else if(h==='su')suAnswer(v);}
+let SCALE=null, PICKING=false;
+function pickStep(v){if(!SCALE)return;SCALE.v=v;
+  document.querySelectorAll('.scale-dot').forEach(d=>d.classList.toggle('on',+d.dataset.v===v));
+  const c=document.getElementById('sldv');if(c){c.textContent=stepText(SCALE.q,v);c.classList.remove('ask');}
+  const b=document.getElementById('sldgo');if(b)b.disabled=false;}
+function sendAnswer(h,v){if(h==='gpself')gpSelf(v);else if(h==='gpguess')gpGuess(v);else if(h==='dgself')dgSelf(v);else if(h==='dgguess')dgGuess(v);else if(h==='su')suAnswer(v);}
+// The tapped option lights up for a moment before the screen moves on, so you see what you
+// chose. Taps during that moment are ignored (a second tap must never change the answer).
+function onPick(h,i){if(PICKING)return;PICKING=true;
+  const b=document.querySelector(`.opt[data-i="${i}"]`);if(b)b.classList.add('picked');
+  setTimeout(()=>{PICKING=false;sendAnswer(h,i);},200);}
+function onSlider(h){if(!SCALE||SCALE.v==null)return;const v=SCALE.v;SCALE=null;sendAnswer(h,v);}
 
 init();
 </script>
