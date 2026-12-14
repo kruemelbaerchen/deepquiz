@@ -48,7 +48,7 @@ self.addEventListener('push', e => {
     body: d.body || 'There is news in one of your duels.',
     tag: d.tag || 'dq',      // one notification per duel: a newer one replaces the older
     renotify: true,
-    icon: 'icon-192.png',
+    icon: 'app-icon-192.png',
     data: { url: d.url || './' }
   }));
 });
