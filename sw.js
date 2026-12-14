@@ -37,3 +37,30 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match(req))
   );
 });
+
+// ---------- notifications ----------
+// A push arrives encrypted from the function "notify" and carries the text to show and
+// the link to open. Every push must end in a visible notification (browsers insist).
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) {}
+  e.waitUntil(self.registration.showNotification(d.title || 'DeepQuiz', {
+    body: d.body || 'There is news in one of your duels.',
+    tag: d.tag || 'dq',      // one notification per duel: a newer one replaces the older
+    renotify: true,
+    icon: 'icon-192.png',
+    data: { url: d.url || './' }
+  }));
+});
+
+// Tapping it opens the duel: in the app window that is already open, or in a new one.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  let url = './';
+  try { const u = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope); if (u.origin === location.origin) url = u.href; } catch (_) {}
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const open = list.find(c => new URL(c.url).origin === location.origin);
+    if (open) { open.postMessage({ dq: 'open', url }); return open.focus(); }
+    return clients.openWindow(url);
+  }));
+});

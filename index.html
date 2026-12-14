@@ -701,9 +701,13 @@ let D=null,RND=[],DG=null,myRole=null,oppId=null,oppName=null,playRound=null,rec
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window._instEvt=e;});
 
 async function init(){
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-  const {data:{session}}=await sb.auth.getSession();if(session&&session.user)await loadMe(session.user);route();}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});
+    // a tapped notification asks the open app to show its duel
+    navigator.serviceWorker.addEventListener('message',e=>{const d=e.data;if(!d||d.dq!=='open'||typeof d.url!=='string')return;
+      try{const h=new URL(d.url,location.href).hash;if(h){if(location.hash===h)route();else location.hash=h;}}catch(_){}});}
+  const {data:{session}}=await sb.auth.getSession();if(session&&session.user)await loadMe(session.user);route();pushSync();}
 async function loadMe(user){
+  PUSH={ready:null,on:false};
   const {data}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
   if(!data){me={id:user.id,username:null,needsProfile:true};return;}
   const {data:ans}=await sb.from('self_answers').select('question_id').eq('user_id',user.id);
@@ -882,7 +886,7 @@ async function savePassword(){
   toast('Password changed.');
   afterAuth();
 }
-async function doLogout(){await sb.auth.signOut();me=null;pendingChallenge=null;pendingPlayUser=null;pendingDuel=null;authMode='login';location.hash='';route();}
+async function doLogout(){await pushForget();await sb.auth.signOut();me=null;pendingChallenge=null;pendingPlayUser=null;pendingDuel=null;authMode='login';location.hash='';route();}
 function screenUsername(){
   screen.innerHTML=`<div class="mt2"><h2>Pick a username</h2><p class="sub mt" style="margin-bottom:16px">This is how friends see you.</p>
     <input class="field" id="username" maxlength="24" placeholder="Username" autocomplete="off"></div>
@@ -1357,6 +1361,7 @@ async function finalizeChallenge(){
   duelBack='home';
   await openDuel(duel.id);
   if(D&&D.id===duel.id&&D.status==='active'&&playRound&&roundStage(playRound).turn!==myRole)duelWaiting(playRound);
+  tellOpponent(duel.id);
 }
 
 // ---------- DUEL ----------
@@ -1477,8 +1482,10 @@ function matchScreen(cur,nx){
     action=waitButtons(nx,cur);
   }
   screen.innerHTML=`<div class="mt"><h2 class="${myTurn?'turnhead':''}">${head}</h2><p class="sub" style="margin-bottom:10px">${sub}</p></div>${duelHeader()}
+    ${myTurn?'':'<div id="pushOffer"></div>'}
     ${resolved.length?`<div class="section-t">Rounds so far</div>${rows}`:''}
     <div class="footer-btn stack">${action}</div>`;
+  if(!myTurn)pushOffer();
 }
 function viewRound(n){const r=RND.find(x=>x.round_no===n);if(!r)return;
   markSeen(n);
@@ -1565,6 +1572,7 @@ async function dgSubmit(){
   if(!fresh){toast('Couldn’t save. Try again.');return openDuel(D.id);}
   if(roundStage(fresh).stage==='done'){await computeResolve(fresh);roundResult(fresh);}
   else duelWaiting(fresh);
+  tellOpponent(D.id);
 }
 async function computeResolve(r){
   let ac=0,bc=0;r.question_ids.forEach((qid,i)=>{ac+=scoreOne(QBYID[qid],r.a_guesses[i],r.b_self[i]);bc+=scoreOne(QBYID[qid],r.b_guesses[i],r.a_self[i]);});
@@ -1656,10 +1664,121 @@ function accountScreen(){
     ?`<div class="duel-row" onclick="installNow()"><div class="meta"><div class="t">Install DeepQuiz</div><div class="s">Keeps it on your home screen like an app.</div></div></div>`
     :(t?`<div class="acct-note"><b>Keep DeepQuiz on your home screen</b>${t}</div>`:'');
   screen.innerHTML=`<div class="mt"><h2>Your account</h2><p class="sub">You’re logged in as <b>${esc(me.username)}</b>.</p></div>
-    <div class="mt"><div class="duel-row" onclick="passwordScreen(false)"><div class="meta"><div class="t">Change password</div></div></div>${inst}</div>
+    <div class="mt"><div class="duel-row" onclick="passwordScreen(false)"><div class="meta"><div class="t">Change password</div></div></div><div id="pushRow"></div>${inst}</div>
     <div class="footer-btn stack"><button class="btn secondary" onclick="doLogout()">Log out</button>
       <button class="btn ghost" onclick="goHome()">Back</button></div>`;
+  pushRow();
 }
+// ---------- NOTIFICATIONS (Web Push) ----------
+// "It's your turn" as a notification on the phone. The server part (table
+// push_subscriptions, function "notify") is installed separately; the app asks once per
+// login whether it is there and shows nothing about notifications until it is.
+// PUSH_KEY is the public half of the sender key pair. It is meant to be public: a device
+// subscribes with it, and only the holder of the private half can then push to that device.
+const PUSH_KEY='BG7B_jkcVKowVEK1_N_GoXFZnQrjzq_-IJxBUUCPmHFG6RWHLRDrScqW5PxiGKruSEXqZpXGoyK0tacCRf3WUhw';
+let PUSH={ready:null,on:false};
+function pushCapable(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;}
+// iPhone and iPad: a website can only notify once it sits on the home screen (from iOS 16.4).
+// True when that is the one thing missing, so the app can say so instead of staying silent.
+function iosNeedsInstall(){
+  const ua=navigator.userAgent, ios=/iphone|ipad|ipod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  if(!ios||isInstalled())return false;
+  const m=ua.match(/Version\/(\d+)(?:\.(\d+))?/)||ua.match(/OS (\d+)_(\d+)/);
+  return !!m&&(+m[1]>16||(+m[1]===16&&+(m[2]||0)>=4));
+}
+const IOS_PUSH='On an iPhone or iPad, notifications need DeepQuiz on your home screen. Tap <b>Share</b>, then <b>“Add to Home Screen”</b>, and open it from there.';
+function swReg(){return Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(()=>r(null),2500))]);}
+function keyBytes(k){const b=atob(k.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+function keyText(buf){let t='';for(const x of new Uint8Array(buf))t+=String.fromCharCode(x);return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+async function pushReady(){
+  if(!me||!me.username)return false;
+  if(PUSH.ready!=null)return PUSH.ready;
+  try{const {error}=await sb.from('push_subscriptions').select('endpoint').limit(1);PUSH.ready=!error;}catch(e){PUSH.ready=false;}
+  return PUSH.ready;
+}
+async function pushSave(sub){const j=sub.toJSON();if(!j||!j.keys)return false;
+  const {error}=await sb.from('push_subscriptions').upsert({user_id:me.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth});return !error;}
+// A subscription made with another sender key can never be reached: drop it.
+async function pushStale(s){const k=s&&s.options&&s.options.applicationServerKey;if(!k||keyText(k)===PUSH_KEY)return false;
+  try{await sb.from('push_subscriptions').delete().eq('user_id',me.id).eq('endpoint',s.endpoint);await s.unsubscribe();}catch(e){}return true;}
+// On start: a device that already has permission keeps its entry current (the address a
+// browser hands out can change). Never asks for anything.
+async function pushSync(){
+  try{
+    if(!pushCapable()||!(await pushReady())||Notification.permission!=='granted'){PUSH.on=false;return;}
+    const reg=await swReg();if(!reg)return;
+    let s=await reg.pushManager.getSubscription();
+    if(s&&await pushStale(s))s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(PUSH_KEY)});
+    PUSH.on=!!s&&await pushSave(s);
+  }catch(e){}
+}
+// Runs straight from a tap: browsers only show the permission question then, so nothing
+// may be awaited before requestPermission.
+async function pushEnable(){
+  const sorry='Couldn’t turn notifications on. Try again.';
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){toast(perm==='denied'?'Notifications are blocked for DeepQuiz. Allow them in your browser settings.':'Notifications stay off.');return false;}
+    const reg=await swReg();if(!reg){toast(sorry);return false;}
+    let s=await reg.pushManager.getSubscription();
+    if(s&&await pushStale(s))s=null;
+    if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(PUSH_KEY)});
+    PUSH.on=await pushSave(s);
+    if(!PUSH.on)toast(sorry);
+    return PUSH.on;
+  }catch(e){toast(sorry);return false;}
+}
+async function pushDisable(){
+  try{const reg=await swReg(),s=reg&&await reg.pushManager.getSubscription();
+    if(s){await sb.from('push_subscriptions').delete().eq('user_id',me.id).eq('endpoint',s.endpoint);await s.unsubscribe();}}catch(e){}
+  PUSH.on=false;
+}
+// Logging out: this device must not go on receiving the old account's notifications.
+async function pushForget(){
+  try{if(!me||!PUSH.on||!pushCapable())return;const reg=await swReg(),s=reg&&await reg.pushManager.getSubscription();
+    if(s)await sb.from('push_subscriptions').delete().eq('user_id',me.id).eq('endpoint',s.endpoint);}catch(e){}
+}
+// After a move: let the server tell the other player. The server works out from the duel
+// what there is to say, and to whom; a failure here must never disturb the game.
+async function tellOpponent(duelId){try{if(await pushReady())await sb.functions.invoke('notify',{body:{duel_id:duelId}});}catch(e){}}
+// The line on the account page.
+async function pushRow(){
+  const box=()=>document.getElementById('pushRow');
+  if(!pushCapable()){
+    if(iosNeedsInstall()&&await pushReady()&&box())box().innerHTML=`<div class="acct-note" style="margin:10px 0 4px"><b>Notifications</b>${IOS_PUSH} Then turn them on here.</div>`;
+    return;
+  }
+  if(!(await pushReady()))return;
+  await pushSync();
+  if(!box())return;
+  const a='style="cursor:pointer;text-decoration:underline;color:var(--text)"';
+  box().innerHTML=PUSH.on
+    ?`<div class="acct-note" style="margin:10px 0 4px"><b>Notifications are on</b>This device tells you when it’s your turn. <a ${a} onclick="pushTest()">Send a test</a> · <a ${a} onclick="pushOff()">Turn off</a></div>`
+    :`<div class="duel-row" onclick="pushOn()"><div class="meta"><div class="t">Turn on notifications</div><div class="s">This device then tells you when it’s your turn.</div></div></div>`;
+}
+async function pushOn(){const ok=await pushEnable();if(ok)toast('Notifications are on.');pushRow();}
+async function pushOff(){await pushDisable();toast('Notifications are off.');pushRow();}
+async function pushTest(){
+  let sent=0,failed=false;
+  try{const {data,error}=await sb.functions.invoke('notify',{body:{test:true}});failed=!!error;sent=(data&&data.sent)||0;}catch(e){failed=true;}
+  toast(failed?'The test could not be sent.':sent?'Sent. It shows up in a moment.':'No notification could be sent to this device.');
+}
+// On a waiting screen, the moment a notification is worth something: offered once the
+// player has made a move, only while the browser has not been asked yet.
+async function pushOffer(){
+  try{
+    if(!pushCapable()){
+      if(iosNeedsInstall()&&await pushReady()){const b=document.getElementById('pushOffer');
+        if(b)b.innerHTML=`<div class="acct-note" style="margin:10px 0 4px"><b>Get told when ${esc(oppName)} has played</b>${IOS_PUSH}</div>`;}
+      return;
+    }
+    if(Notification.permission!=='default'||!(await pushReady()))return;
+    const box=document.getElementById('pushOffer');
+    if(box)box.innerHTML=`<div class="duel-row" style="margin-top:10px" onclick="pushOfferTap()"><div class="meta"><div class="t">Get told when ${esc(oppName)} has played</div><div class="s">Turn on notifications for this device.</div></div></div>`;
+  }catch(e){}
+}
+async function pushOfferTap(){const ok=await pushEnable();const box=document.getElementById('pushOffer');
+  if(box)box.innerHTML=ok?`<p class="hint" style="margin:10px 0 0">Notifications are on. This device tells you when it’s your turn.</p>`:'';}
 function roundResult(r){
   markSeen(r.round_no);
   const myC=myRole==='a'?r.a_correct:r.b_correct,opC=myRole==='a'?r.b_correct:r.a_correct;
@@ -1707,7 +1826,8 @@ async function duelWaiting(r){
   const name=`<b style="color:var(--text)">${esc(oppName)}</b>`;
   screen.innerHTML=`<div class="mt2 center">${big('wait')}<h2>Your move is in!</h2>
     <p class="sub mt">${onlyGuess?`Now ${name} guesses your answers. That decides ${!legacy(D)&&dispNo(r)>ROUNDS?'the duel':rIn(dispNo(r))}.`:`Now it’s ${name}’s turn for ${rIn(dispNo(r))}. After that, you guess their answers.`}</p></div>
-    ${duelHeader()}<div class="footer-btn stack">${waitButtons(nx,r)}</div>`;
+    ${duelHeader()}<div id="pushOffer"></div><div class="footer-btn stack">${waitButtons(nx,r)}</div>`;
+  pushOffer();
 }
 async function createNextRound(){
   if(decided(D,RND.filter(r=>r.a_correct!=null).length))return null;
