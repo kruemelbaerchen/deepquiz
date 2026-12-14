@@ -221,7 +221,7 @@
   .topbar{padding-top:max(16px, calc(env(safe-area-inset-top) + min(40px, env(safe-area-inset-top) * 100)));}
   .screen{padding-bottom:max(22px, env(safe-area-inset-bottom));}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 </head>
 <body>
 <div class="phone">
@@ -232,6 +232,8 @@
 <script>
 const SUPABASE_URL='https://dkacmqfobdtmimyxckzk.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRrYWNtcWZvYmR0bWlteXhja3prIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1Nzc4NjMsImV4cCI6MjA5ODE1Mzg2M30.2OIk_kvqgDg4_d3qZoL7zYyxyi-G3sMPLoQTum29fY8';
+// Gives up on a request that never answers, so no button can wait forever.
+const within=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
 const sb=window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const Q=[
@@ -711,7 +713,8 @@ async function init(){
     // a tapped notification asks the open app to show its duel
     navigator.serviceWorker.addEventListener('message',e=>{const d=e.data;if(!d||d.dq!=='open'||typeof d.url!=='string')return;
       try{const h=new URL(d.url,location.href).hash;if(h){if(location.hash===h)route();else location.hash=h;}}catch(_){}});}
-  const {data:{session}}=await sb.auth.getSession();if(session&&session.user)await loadMe(session.user);route();pushSync();}
+  let session=null;try{({data:{session}}=await within(sb.auth.getSession(),8000));if(session&&session.user)await within(loadMe(session.user),15000);}catch(e){me=null;}
+  route();pushSync();}
 async function loadMe(user){
   PUSH={ready:null,on:false};
   const {data}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
@@ -831,10 +834,29 @@ async function doLogin(){
   const username=val('username'),password=val('password');setErr('');
   if(!username||!password)return setErr('Enter your username and password.');
   busy('authBtn',true);
-  const email=await loginEmailFor(username);
-  const {data,error}=await sb.auth.signInWithPassword({email,password});
-  if(error){busy('authBtn',false);return setErr('Wrong username or password.');}
-  await loadMe(data.user);
+  // Every step has a time limit, so the button can never wait forever. The code at the end
+  // of the message says where it stopped (1 name, 2 password, 3 profile; T = no answer in
+  // time, E = error), so a report from a player's phone is enough to find the cause.
+  let step=1;
+  try{
+    const email=await within(loginEmailFor(username),12000);
+    step=2;
+    let res;
+    try{res=await within(sb.auth.signInWithPassword({email,password}),15000);}
+    catch(e){
+      // Seen on iPhones: the server accepts the password, but the answer never comes back
+      // to the page. If the login is there by now, go on with it.
+      const {data}=await within(sb.auth.getSession(),4000);
+      if(!data||!data.session)throw e;
+      res={data:{user:data.session.user},error:null};
+    }
+    // only a refused password is a wrong password; a request that never arrived is not
+    if(res.error){busy('authBtn',false);
+      return setErr(res.error.status===400||/invalid/i.test(res.error.message||'')?'Wrong username or password.':'Logging in didn’t work this time. Check your connection and try again. (Code 2E)');}
+    step=3;
+    await within(loadMe(res.data.user),12000);
+  }catch(e){me=null;busy('authBtn',false);
+    return setErr(`Logging in didn’t work this time. Check your connection and try again. (Code ${step}${e&&e.message==='timeout'?'T':'E'})`);}
   afterAuth();
 }
 // Where a freshly logged-in player goes. A temporary password has to be replaced first.
@@ -1696,8 +1718,9 @@ function isInstalled(){try{return window.matchMedia('(display-mode: standalone)'
 // How to get the app onto the home screen in this browser; '' where the browser has no way.
 function installText(){
   const ua=navigator.userAgent, ios=/iphone|ipad|ipod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
-  // Safari on iOS 26 keeps Share behind the three dots in its default layout
-  if(ios)return 'In Safari, tap <b>Share</b> (it can be behind the <b>three dots</b> next to the address bar), then scroll down to <b>“Add to Home Screen”</b>.';
+  // Only Safari is named: Brave has no such entry at all (seen on iOS 27.2), and where Share
+  // sits changes with every iOS version, so no button position is described.
+  if(ios)return 'Open deepquiz.app in <b>Safari</b>, tap <b>Share</b>, then scroll down to <b>“Add to Home Screen”</b>. Other browsers may not offer this.';
   if(/Macintosh/.test(ua)&&/Safari/.test(ua)&&!/Chrome|Chromium|Edg\//.test(ua))return 'In Safari, open the <b>File</b> menu and choose <b>“Add to Dock”</b>.';
   if(/Firefox/.test(ua)&&!/Android/.test(ua))return '';
   return 'Open your browser menu and choose <b>“Add to Home Screen”</b> or <b>“Install”</b>.';
@@ -1747,7 +1770,7 @@ function iosNeedsInstall(){
   const m=ua.match(/Version\/(\d+)(?:\.(\d+))?/)||ua.match(/OS (\d+)_(\d+)/);
   return !!m&&(+m[1]>16||(+m[1]===16&&+(m[2]||0)>=4));
 }
-const IOS_PUSH='On an iPhone or iPad, notifications need DeepQuiz on your home screen. In Safari, tap <b>Share</b> (it can be behind the <b>three dots</b> next to the address bar), scroll down to <b>“Add to Home Screen”</b>, and open DeepQuiz from there.';
+const IOS_PUSH='On an iPhone or iPad, notifications need DeepQuiz on your home screen. Open deepquiz.app in <b>Safari</b> (other browsers may not offer this), tap <b>Share</b>, scroll down to <b>“Add to Home Screen”</b>, and open DeepQuiz from there.';
 function swReg(){return Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(()=>r(null),2500))]);}
 function keyBytes(k){const b=atob(k.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
 function keyText(buf){let t='';for(const x of new Uint8Array(buf))t+=String.fromCharCode(x);return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
