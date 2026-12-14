@@ -73,7 +73,7 @@
   .spicy-row{display:flex; align-items:center; gap:10px; background:var(--card); border:1.5px solid var(--line); border-radius:8px; padding:12px 14px; font-size:14px; cursor:pointer; margin-top:8px;}
   .spicy-row input{width:18px; height:18px; accent-color:var(--text); cursor:pointer; flex-shrink:0;}
   .qshare{cursor:pointer; margin-left:auto; padding:4px 5px; display:inline-flex; align-items:center; flex:none;}
-  .fbrow .qshare{margin-left:10px; flex-shrink:0;}
+  .fbrow .qshare{margin-left:0; flex-shrink:0;}
   /* the share button sits at the top right of the question, also when the question wraps */
   .ovrow .q{display:flex; align-items:flex-start; gap:8px;} .ovrow .q>span:first-child{flex:1; min-width:0;}
   .ovrow .q .qshare{margin:-3px 0 0;}
@@ -157,7 +157,6 @@
   .err{color:var(--red); font-size:13px; text-align:center; min-height:16px; margin-top:8px;}
   .bigmark{display:flex; justify-content:center; gap:10px; margin-bottom:10px;} .mk{display:block; flex:none;}
   .mks{display:inline-block; vertical-align:-2px; margin-right:5px;}
-  .lvdot{display:inline-block; width:8px; height:8px; border-radius:50%; background:currentColor; flex:none;}
   .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--track);border-top-color:var(--text);animation:rot 1s linear infinite;margin:46px auto;}
   @keyframes rot{to{transform:rotate(360deg)}}
   .toast{position:absolute; left:50%; bottom:90px; transform:translateX(-50%) translateY(10px); opacity:0; background:var(--text); color:var(--paper); padding:10px 16px; border-radius:8px; font-size:13px; font-weight:600; transition:.25s; pointer-events:none; max-width:80%; text-align:center;}
@@ -192,6 +191,12 @@
   .ovrow .line{color:var(--muted); line-height:1.45;} .ovrow .line+.line{margin-top:5px;}
   .ovrow .line span{display:block;} .ovrow .line .said{padding-left:19px;} .ovrow .line .mks{display:inline-block;}
   .ovrow .line b{color:var(--text);}
+  .tops{display:flex; gap:10px;} .tops:empty{display:none;}
+  .tops button{flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; gap:1px; padding:10px 8px 8px; background:transparent; border:0; border-radius:8px; cursor:pointer; font-family:var(--body); color:var(--text);}
+  .tops button:active{background:var(--track);}
+  .tops .l{font-size:12px; color:var(--muted); font-weight:600;}
+  .tops .n{font-family:var(--head); font-weight:800; font-size:26px; line-height:1.15; letter-spacing:-.5px;}
+  .tops .w{font-size:13px; font-weight:700; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .seg{display:flex; border:1.5px solid var(--text); border-radius:8px; overflow:hidden;}
   .seg button{flex:1; padding:12px 8px; font-family:var(--body); font-weight:700; font-size:14px; background:transparent; border:0; color:var(--text); cursor:pointer;}
   .seg button.on{background:var(--text); color:var(--paper);}
@@ -224,7 +229,7 @@
   .fbverdict{font-family:var(--head); text-align:center; font-weight:800; font-size:26px; letter-spacing:-.4px; margin-bottom:16px;}
   .fbverdict.ok{color:var(--green);} .fbverdict.part{color:var(--yellow);} .fbverdict.no{color:var(--red);}
   .fbrow{display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--card); border:1px solid var(--soft); border-radius:8px; padding:13px 15px; margin-bottom:10px; font-size:15px;}
-  .fbrow .lbl{color:var(--muted);} .fbrow b{color:var(--text); font-weight:700;}
+  .fbrow .lbl{color:var(--muted);} .fbrow b{color:var(--text); font-weight:700; margin-left:auto; text-align:right;}
   .fbrow.them{background:var(--them-bg); border-color:var(--text);} .fbrow.them .lbl{color:#55504A;}
   /* The reveal: the mark pops in, the verdict and the two answers follow a beat later. */
   @keyframes pop{0%{transform:scale(.2); opacity:0;} 60%{transform:scale(1.16); opacity:1;} 100%{transform:scale(1); opacity:1;}}
@@ -727,12 +732,6 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const val=id=>{const e=document.getElementById(id);return e?e.value.trim():'';};
 const lvlMeta=n=>LEVELS[n-1];
 const spin=()=>{screen.innerHTML='<div class="spin"></div>';};
-// Scale answers are one of five steps, stored as 0/25/50/75/100. Answers given on the old
-// free slider (any other number) keep their old wording with the number, so old rounds
-// read exactly as they were scored.
-// The three steps between the ends are written by hand per question (`mid`), so each scale
-// reads like natural answers to its own question. The fallback only covers a question that
-// has no `mid` yet.
 // Every scale answer is written the same way, whichever slider it was given on: the free
 // 0-100 slider of the early months, the five steps of a few days (25, 75) or the 0-10 slider
 // of today. A measure reads as a number out of ten ("7/10", an old 67 is "6.7/10"); a question
@@ -1097,9 +1096,22 @@ async function home(){
     ${body}
     <div class="footer-btn stack">
       <button class="btn" onclick="challengeScreen()">Challenge a friend</button>
-      <button class="btn secondary" onclick="leaderboard()">Who knows me best</button></div>
+      <div class="tops" id="tops">${topsHTML()}</div></div>
     ${installHint()}`;
+  topsFill();
 }
+// Under the main button the home screen shows the two leading numbers themselves instead of
+// a button that names a page: who knows me best and my highest DeepMatch. A tap opens the
+// full ranking on that tab. Players without a decided round see nothing here.
+function topsHTML(){
+  if(!LB||LB.uid!==me.id)return OPP.some(g=>g.w+g.l+g.dr>0||(g.active&&g.active.wins_a+g.active.wins_b>0))?topCell('knows','Knows you best',null)+topCell('twin',SCORE_NAME,null):'';
+  if(!LB.knows.length&&!LB.twin.length)return '';
+  return topCell('knows','Knows you best',LB.knows[0]||['No guesses yet'])+topCell('twin',SCORE_NAME,LB.twin[0]||['After 5 questions']);
+}
+function topCell(tab,label,r){
+  return `<button onclick="leaderboard('${tab}')"><span class="l">${label}</span><span class="n">${r&&r[1]!=null?r[1]+'%':'–'}</span><span class="w">${r?esc(r[0]):'&nbsp;'}</span></button>`;}
+async function topsFill(){try{await lbLoad();}catch(e){return;}
+  const el=document.getElementById('tops');if(el)el.innerHTML=topsHTML();}
 
 // The head-to-head counts finished duels only. The number of duels next to it must count
 // the same ones: "1–1 · 3 duels" (two finished, one running) read like a missing result.
@@ -1275,8 +1287,8 @@ function challengeConfirm(){
   screen.innerHTML=`<div class="mt center">
     <div style="width:56px;height:5px;border-radius:99px;margin:0 auto 14px;background:hsl(${hueFor(u.username)} 62% 46%)"></div>
     <h2>Duel <span style="color:${nameTint(u.username)}">${esc(u.username)}</span>?</h2>
-    <p class="sub">Three rounds of ${ROUND_Q} questions, and they get deeper each round. Whoever wins more rounds wins the duel. You start: answer about yourself and guess their answers.</p></div>
-    <label class="spicy-row mt"><input type="checkbox" id="spicyTog" checked> <span>Include <b class="l4"><i class="lvdot" style="margin-right:5px;vertical-align:1px"></i>Spicy</b> questions</span></label>
+    <p class="sub">Three rounds of ${ROUND_Q} questions. Whoever wins more rounds wins the duel. You start: answer about yourself and guess their answers.</p></div>
+    <label class="spicy-row mt"><input type="checkbox" id="spicyTog" checked> <span>Include <b class="l4">Spicy</b> questions</span></label>
     <div class="footer-btn stack"><button class="btn" id="chGo">Start the duel</button>
       <button class="btn ghost" onclick="challengeScreen()">Back</button></div>`;
   document.getElementById('chGo').onclick=()=>{const t=document.getElementById('spicyTog'),spicy=t?t.checked:true;busy('chGo',true);createDuelWith(u,spicy,true);};
@@ -1448,7 +1460,7 @@ function gpResult(){
   const loggedIn=me&&me.username;if(!loggedIn){pendingPlayUser=ch.n;authMode='signup';}
   $top.textContent='Round 1';
   screen.innerHTML=`<div class="center mt"><div class="bigmark">${ch.q.map((qid,i)=>{const s=scoreOne(QBYID[qid],GP.guesses[i],ch.a[i]);return mark(s>=1?'hit':s>0?'half':'miss',44);}).join('')}</div><h2>You know ${esc(ch.n)} ${c}/${ROUND_Q}</h2>
-    <p class="sub">Now ${esc(ch.n)} has to guess your answers. ${loggedIn?'Start the duel to send them over.':'Create an account to keep the duel going.'} The duel has three rounds, and the questions get deeper.</p></div>
+    <p class="sub">Now ${esc(ch.n)} has to guess your answers. ${loggedIn?'Start the duel to send them over.':'Create an account to keep the duel going.'} The duel has three rounds.</p></div>
     <div class="section-t">Your guesses</div>${ov}
     <div class="footer-btn"><button class="btn" onclick="${loggedIn?'finalizeChallenge()':'authScreen()'}">${loggedIn?'Start the duel':'Create my account'}</button></div>`;
 }
@@ -2134,6 +2146,9 @@ const SCORE_NAME='DeepMatch';
 let LB=null;
 async function leaderboard(tab){
   topRight();spin();
+  await lbLoad();LB.tab=tab==='twin'?'twin':'knows';lbRender();
+}
+async function lbLoad(){
   const {data:duels}=await sb.from('duels').select('id,a,b,a_name,b_name').or(`a.eq.${me.id},b.eq.${me.id}`);
   const ids=(duels||[]).map(d=>d.id);const dById=Object.fromEntries((duels||[]).map(d=>[d.id,d]));
   const acc={},tw={};
@@ -2143,18 +2158,18 @@ async function leaderboard(tab){
       const opGuess=meA?r.b_guesses:r.a_guesses,mySelf=meA?r.a_self:r.b_self,opSelf=meA?r.b_self:r.a_self;
       if(r.a_correct!=null&&mySelf&&opSelf){const t=tw[oid]=tw[oid]||{name:opName,mine:{},theirs:{}};
         r.question_ids.forEach((qid,i)=>{if(QBYID[qid]&&mySelf[i]!=null&&opSelf[i]!=null){t.mine[qid]=mySelf[i];t.theirs[qid]=opSelf[i];}});}
-      if(!opGuess||!mySelf)return;acc[oid]=acc[oid]||{name:opName,c:0,t:0};
+      if(r.a_correct==null||!opGuess||!mySelf)return;acc[oid]=acc[oid]||{name:opName,c:0,t:0};
       r.question_ids.forEach((qid,i)=>{acc[oid].t++;acc[oid].c+=scoreOne(QBYID[qid],opGuess[i],mySelf[i]);});});}
   const knows=Object.values(acc).map(s=>[s.name,s.t?Math.round(s.c/s.t*100):0,s.t]).filter(r=>r[2]>0).sort((a,b)=>b[1]-a[1]);
   const twin=Object.values(tw).map(t=>{const q=Object.keys(t.mine);let sum=0;q.forEach(x=>{sum+=scoreOne(QBYID[x],t.mine[x],t.theirs[x]);});return [t.name,q.length?Math.round(sum/q.length*100):0,q.length];})
     .filter(r=>r[2]>=5).sort((a,b)=>b[1]-a[1]);
-  LB={tab:tab==='twin'?'twin':'knows',knows,twin};lbRender();
+  LB={uid:me.id,tab:'knows',knows,twin};
 }
 function lbTab(t){if(!LB)return;LB.tab=t;lbRender();}
 function lbRender(){
   const twin=LB.tab==='twin',rows=twin?LB.twin:LB.knows;
   const body=rows.length?rows.map(([n,p],i)=>`<div class="lb-row ${i===0?'top':''}"><span class="lb-rank">#${i+1}</span><span class="lb-name">${esc(n)}</span><span class="lb-pct">${p}%</span></div>`).join('')
-    :`<p class="sub center">${twin?`Play a few more rounds with a friend to get your first ${SCORE_NAME}.`:'No one has guessed you yet. Challenge a friend!'}</p>`;
+    :`<p class="sub center">${twin?`Answer 5 questions with a friend to get your first ${SCORE_NAME}.`:'Finish your first round with a friend to see who knows you best.'}</p>`;
   $top.textContent='';
   screen.innerHTML=`<div class="seg mt"><button class="${twin?'':'on'}" onclick="lbTab('knows')">Knows me best</button><button class="${twin?'on':''}" onclick="lbTab('twin')">${SCORE_NAME}</button></div>
     <p class="sub center" style="margin:10px 0 14px">${twin?'How alike you and each friend answer.':'How well each friend guesses your answers.'}</p>
@@ -2219,7 +2234,7 @@ function qScreen({q,mode,name,said,handler,idx,total,res,later}){
       ${later?`<div class="qlater">You see ${esc(name)}’s answer once they have played.</div>`:''}
       ${q.fmt==='slider'?'':'<div class="qsp" style="flex-grow:5"></div>'}
     </div>
-    <div class="qfoot">${q.lvl===4?`<span class="pill l4"><i class="lvdot"></i>${meta.name}</span>`:'<span></span>'}${shareBtn(`shareQuestion('${q.id}')`,'Share this question')}</div>`;
+    <div class="qfoot">${q.lvl===4?`<span class="pill l4">${meta.name}</span>`:'<span></span>'}${shareBtn(`shareQuestion('${q.id}')`,'Share this question')}</div>`;
 }
 function inputHTML(q,h,mode,name,said){
   if(q.fmt==='binary')return `<div class="binary">${q.options.map((o,i)=>`<button class="opt" data-i="${i}" onclick="onPick('${h}',${i})">${esc(o)}</button>`).join('')}</div>`;
