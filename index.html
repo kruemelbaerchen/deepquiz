@@ -768,7 +768,7 @@ async function init(){
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});
     // a tapped notification asks the open app to show its duel
     navigator.serviceWorker.addEventListener('message',e=>{const d=e.data;if(!d||d.dq!=='open'||typeof d.url!=='string')return;
-      try{const h=new URL(d.url,location.href).hash;if(h){if(location.hash===h)route();else location.hash=h;}}catch(_){}});}
+      try{const h=new URL(d.url,location.href).hash;if(h){history.replaceState(history.state,'',h);route();}}catch(_){}});}
   let session=null;try{({data:{session}}=await within(sb.auth.getSession(),8000));if(session&&session.user)await within(loadMe(session.user),15000);}catch(e){me=null;}
   route();pushSync();}
 async function loadMe(user){
@@ -812,7 +812,30 @@ function route(){
 window.addEventListener('hashchange',route);
 // Drops the hash without firing hashchange (which would re-route to the home screen
 // while the duel is still loading).
-function clearHash(){history.replaceState(null,'',location.pathname+location.search);}
+function clearHash(){if(location.hash)history.replaceState(history.state,'',location.pathname+location.search);}
+// The phone's own "back" (Android key or gesture, swiping back on an iPhone, the browser's
+// arrow) does what the page's Back button does instead of closing the app. The app is one
+// page, so while there is somewhere to go back to, one extra history entry is kept ready;
+// using it up is the signal. On the home and login screens there is none, so "back" leaves
+// the app there, as everywhere else. Answers are saved one by one, so leaving a round in the
+// middle loses nothing.
+let BK={armed:false,dropping:false};
+function backBtn(){return [...screen.querySelectorAll('button')].reverse().find(b=>/^(Back|Done)$/.test(b.textContent.trim()));}
+function canGoBack(){return !!(me&&me.username&&!me.mustChangePw&&!location.hash&&!document.getElementById('tops')&&(backBtn()||screen.querySelector('.qmode,.footer-btn')));}
+function backSync(){
+  if(BK.dropping||screen.querySelector('.spin'))return;
+  const want=canGoBack();
+  if(want&&!BK.armed){BK.armed=true;history.pushState({dq:1},'');}
+  else if(!want&&BK.armed){BK.armed=false;BK.dropping=true;history.back();}
+}
+window.addEventListener('popstate',()=>{
+  if(BK.dropping){BK.dropping=false;return backSync();}
+  if(!BK.armed||(history.state&&history.state.dq))return;
+  BK.armed=false;
+  const b=backBtn();if(b)b.click();else goHome();
+  backSync();
+});
+new MutationObserver(backSync).observe(screen,{childList:true});
 function openPending(x){duelBack='home';return x.startsWith('vs:')?openDuelVs(x.slice(3)):openDuel(x);}
 // WhatsApp cannot hide a URL behind link text, so the link itself has to read well:
 // deepquiz.app/#vs=David instead of a 36-character id. The name is matched against
@@ -831,7 +854,7 @@ async function openDuelVs(slug){
 // A guest in the middle of an invite has no home screen: leaving would drop them on the
 // login page and lose the invite, so the logo does nothing for them.
 function logoTap(){if(!(me&&me.username)&&(GP||pendingChallenge))return;goHome();}
-function goHome(){pendingChallenge=null;pendingPlayUser=null;pendingDuel=null;location.hash='';route();}
+function goHome(){pendingChallenge=null;pendingPlayUser=null;pendingDuel=null;clearHash();route();}
 
 // ---------- AUTH ----------
 function authScreen(){
@@ -970,7 +993,7 @@ async function savePassword(){
   toast('Password changed.');
   afterAuth();
 }
-async function doLogout(){await pushForget();await sb.auth.signOut();me=null;pendingChallenge=null;pendingPlayUser=null;pendingDuel=null;authMode='login';location.hash='';route();}
+async function doLogout(){await pushForget();await sb.auth.signOut();me=null;pendingChallenge=null;pendingPlayUser=null;pendingDuel=null;authMode='login';clearHash();route();}
 function screenUsername(){
   screen.innerHTML=`<div class="mt2"><h2>Pick a username</h2><p class="sub mt" style="margin-bottom:16px">This is how friends see you.</p>
     <input class="field" id="username" maxlength="24" placeholder="Username" autocomplete="off"></div>
@@ -1056,7 +1079,7 @@ async function backToOpponent(){
   return i>=0?opponentScreen(i):goHome();
 }
 async function home(){
-  duelBack='home';topRight();location.hash='';spin();
+  duelBack='home';topRight();clearHash();spin();
   await buildOpp();
   // A row badged "Play" goes straight into the duel: that is what the badge promises,
   // and the person overview is one "Back" away from there. Rows with nothing to play
