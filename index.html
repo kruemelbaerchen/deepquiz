@@ -79,6 +79,7 @@
   .ovrow .q .qshare{margin:-3px 0 0;}
   .qvote{display:flex; justify-content:flex-end; align-items:center; gap:6px; margin-top:9px; font-size:12px; color:var(--muted);}
   .qvote:empty{display:none;}
+  .qvotehint{font-size:12px; color:var(--muted); margin:-2px 0 8px;} .qvotehint:empty{display:none;}
   .vbtn{font:inherit; font-weight:700; line-height:1; padding:5px 10px; border-radius:99px; border:1.5px solid var(--soft); background:transparent; color:var(--muted); cursor:pointer;}
   .vbtn.on{background:var(--text); border-color:var(--text); color:var(--paper);}
   .sim{background:var(--card); border:1px solid var(--soft); border-radius:8px; padding:14px; margin:12px 0 2px; text-align:center;}
@@ -178,6 +179,8 @@
   .wins .me{color:var(--blue);} .wins .op{color:var(--gold);} .wins .dash{color:var(--muted); font-weight:600;}
   .pips{display:flex; gap:6px; justify-content:center; margin:10px 0;}
   .pips .pip{width:14px; height:14px; border-radius:50%; border:1.5px solid var(--text);}
+  .pips.named{align-items:center; gap:6px; margin:12px 0 8px; font-size:13px;} .pips.named b.me{color:var(--blue); margin-right:4px;} .pips.named b.op{color:var(--gold); margin-left:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:42%;}
+  .pips .pip{flex:none;}
   .pips .pip.me{background:var(--blue); border-color:var(--blue);} .pips .pip.op{background:var(--gold); border-color:var(--gold);}
   .ovrow{background:var(--card); border:1px solid var(--soft); border-radius:8px; padding:11px 13px; margin-bottom:9px; font-size:13px;}
   .ovrow .q{font-family:var(--head); font-weight:700; font-size:15px; margin-bottom:6px; color:var(--text);}
@@ -199,6 +202,15 @@
   .qlabel{font-family:var(--head); font-weight:800; font-size:16px; color:var(--m); margin:6px 0 8px;}
   .qmode .opt{background:var(--m-bg);}
   .yousaid{font-size:13px; color:var(--muted); margin-top:16px; text-align:center;} .yousaid b{color:var(--blue);}
+  /* A question is one group: its label, the question and the answers stand together, a
+     little above the middle of the screen, with calm space above and below (the two .qsp
+     share the free height 4:5). On a scale "Continue" stays at the bottom, under the thumb. */
+  .qmode.ask{flex:1 0 auto; display:flex; flex-direction:column;}
+  .qsp{flex:0 0 0px; min-height:0;}
+  .qmode.ask.sl .qbody{flex:5 0 auto; display:flex; flex-direction:column;}
+  .qmode.ask .options .opt{min-height:60px; display:flex; align-items:center; font-size:18px;}
+  .qmode.ask .binary .opt{padding:44px 12px; font-size:20px;}
+  .qmode.ask+.qfoot{margin-top:0; padding-top:12px;}
   .qfoot{margin-top:auto; padding-top:18px; display:flex; align-items:center; justify-content:space-between;}
   .qfoot .qshare{margin-left:0;}
   .turnhead::before{content:''; display:inline-block; width:11px; height:11px; border-radius:50%; background:var(--accent); margin-right:9px; vertical-align:3px;}
@@ -759,7 +771,7 @@ async function init(){
   let session=null;try{({data:{session}}=await within(sb.auth.getSession(),8000));if(session&&session.user)await within(loadMe(session.user),15000);}catch(e){me=null;}
   route();pushSync();}
 async function loadMe(user){
-  PUSH={ready:null,on:false};VOTES={ready:null,mine:{}};scoresLoad();
+  PUSH={ready:null,on:false};VOTES={ready:null,mine:{}};VSAVE={};scoresLoad();
   const {data}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
   if(!data){me={id:user.id,username:null,needsProfile:true};return;}
   const {data:ans}=await sb.from('self_answers').select('question_id').eq('user_id',user.id);
@@ -1539,6 +1551,12 @@ function aboutMe(r,i,myG,opSelf,opG,mySelf){
     if(opG[k]!=null&&mySelf[k]!=null)t+=scoreOne(q,opG[k],mySelf[k]);}
   return {guess:opG[i],mine:mySelf[i],me:m,them:t};
 }
+// The standing of the duel as dots only (round result): the numbers there are the round's.
+function duelDots(){
+  const myW=myRole==='a'?D.wins_a:D.wins_b, opW=myRole==='a'?D.wins_b:D.wins_a;
+  let p='',o='';for(let i=0,n=legacy(D)?OLD_TARGET:ROUNDS;i<n;i++){p+=`<span class="pip ${i<myW?'me':''}"></span>`;o+=`<span class="pip ${i<opW?'op':''}"></span>`;}
+  return `<div class="pips named"><b class="me">You</b>${p}<span style="width:8px"></span>${o}<b class="op">${esc(oppName)}</b></div>`;
+}
 function duelHeader(){
   const myW=myRole==='a'?D.wins_a:D.wins_b, opW=myRole==='a'?D.wins_b:D.wins_a;
   let p='',o='';for(let i=0,n=legacy(D)?OLD_TARGET:ROUNDS;i<n;i++){p+=`<span class="pip ${i<myW?'me':''}"></span>`;o+=`<span class="pip ${i<opW?'op':''}"></span>`;}
@@ -1745,7 +1763,7 @@ function guessLines(ic,who,guess,whoSaid,actual){
 function roundRevealHtml(r){
   const myG=myRole==='a'?r.a_guesses:r.b_guesses,opG=myRole==='a'?r.b_guesses:r.a_guesses;
   const mySelf=myRole==='a'?r.a_self:r.b_self,opSelf=myRole==='a'?r.b_self:r.a_self;
-  return r.question_ids.map((qid,i)=>{const q=QBYID[qid];
+  return '<div class="qvotehint"></div>'+r.question_ids.map((qid,i)=>{const q=QBYID[qid];
     const ic1=scoreMark(scoreOne(q,myG[i],opSelf[i])), ic2=scoreMark(scoreOne(q,opG[i],mySelf[i]));
     return `<div class="ovrow"><div class="q"><span>${esc(q.label)}</span>${shareBtn(`shareAnswer('${qid}',${r.round_no})`,'Share their answer')}</div>
       ${guessLines(ic1,'You guessed',answerText(q,myG[i]),esc(oppName)+' said',answerText(q,opSelf[i]))}
@@ -1767,19 +1785,34 @@ async function votesReady(){
 function voteHTML(qid){
   const v=VOTES.mine[qid]||0;
   const b=(n,t,l)=>`<button class="vbtn${v===n?' on':''}" aria-pressed="${v===n}" aria-label="${l}" onclick="voteTap('${qid}',${n})">${t}</button>`;
-  return `<span>Good question?</span>${b(1,'+1','Good question')}${b(-1,'−1','Not a good question')}`;
+  return `${b(1,'+1','Good question')}${b(-1,'−1','Not a good question')}`;
 }
-function voteShow(qid){document.querySelectorAll('.qvote').forEach(el=>{if(!qid||el.dataset.q===qid)el.innerHTML=voteHTML(el.dataset.q);});}
+// What the buttons are for is said once, above the first list on the screen.
+function voteShow(qid){document.querySelectorAll('.qvote').forEach(el=>{if(!qid||el.dataset.q===qid)el.innerHTML=voteHTML(el.dataset.q);});
+  document.querySelectorAll('.qvotehint').forEach((el,i)=>{el.textContent=i===0?'Good question? Rate it with +1 or −1.':'';});}
 async function voteFill(){try{if(await votesReady())voteShow();}catch(e){}}
+// One vote per player and question (the database enforces it: one row per player and
+// question). Taps can come faster than the server answers, so the saves of one question run
+// strictly one after another and always end on what the buttons show; two requests in flight
+// could otherwise arrive in the wrong order and leave a vote the player no longer sees.
+let VSAVE={};
 async function voteTap(qid,n){
-  if(!QBYID[qid])return;
-  const old=VOTES.mine[qid]||0, now=old===n?0:n;
-  VOTES.mine[qid]=now;voteShow(qid);
+  if(!QBYID[qid]||!me)return;
+  const old=VOTES.mine[qid]||0;
+  VOTES.mine[qid]=old===n?0:n;voteShow(qid);
+  const s=VSAVE[qid]||(VSAVE[qid]={busy:false,saved:old});
+  if(s.busy)return; // the running save picks up the newest choice when it is done
+  s.busy=true;
   try{
-    const r=now?await sb.from('question_votes').upsert({user_id:me.id,question_id:qid,vote:now,updated_at:new Date().toISOString()})
-      :await sb.from('question_votes').delete().eq('user_id',me.id).eq('question_id',qid);
-    if(r.error)throw r.error;
-  }catch(e){VOTES.mine[qid]=old;voteShow(qid);toast('Couldn’t save that. Try again.');}
+    while((VOTES.mine[qid]||0)!==s.saved){
+      const want=VOTES.mine[qid]||0;
+      const r=want?await sb.from('question_votes').upsert({user_id:me.id,question_id:qid,vote:want,updated_at:new Date().toISOString()})
+        :await sb.from('question_votes').delete().eq('user_id',me.id).eq('question_id',qid);
+      if(r.error)throw r.error;
+      s.saved=want;
+    }
+  }catch(e){VOTES.mine[qid]=s.saved;voteShow(qid);toast('Couldn’t save that. Try again.');}
+  finally{s.busy=false;}
 }
 // seen-tracking with in-memory fallback: if localStorage is unavailable (e.g. private
 // browsing), the session memory still breaks the "Continue shows the same result" loop.
@@ -2005,7 +2038,7 @@ function roundResult(r){
   const perfect=myC===ROUND_Q;
   screen.innerHTML=`<div class="center mt">${big(tie?'level':iWon?'starMe':'starThem')}
     <h2>${tie?'Round tied':iWon?'You win the round!':esc(oppName)+' wins the round'}</h2>
-    <p class="sub">You ${myC} · ${esc(oppName)} ${opC}${perfect?' · <b class="perfect">a perfect round</b>':''}</p></div>${duelHeader()}
+    <p class="sub">You ${myC} · ${esc(oppName)} ${opC}${perfect?' · <b class="perfect">a perfect round</b>':''}</p></div>${duelDots()}
     ${next?`<p class="sub center" style="margin:2px 0 4px">${next}</p>`:''}
     <div class="section-t">This round</div>${roundRevealHtml(r)}<div id="moreOffer"></div>
     <div class="footer-btn stack">${finished?`<button class="btn" onclick="duelResult()">See the final result</button>`:`<button class="btn" onclick="openDuel('${D.id}',true)">${label}</button>
@@ -2149,16 +2182,20 @@ function progHTML(idx,total,res){return `<div class="prog">${Array.from({length:
 let _stillT=null;
 new MutationObserver(()=>{screen.classList.remove('still');clearTimeout(_stillT);_stillT=setTimeout(()=>screen.classList.add('still'),1400);}).observe(screen,{childList:true});
 function cheer(points){if(points<1)return;try{if(navigator.vibrate)navigator.vibrate(25);}catch(e){}}
+// Label, question and answers form one group a little above the middle of the screen (see
+// `.qmode.ask`). Only Spicy questions carry a label: the other kinds are no ladder any more
+// and tell the player nothing.
 function qScreen({q,mode,name,said,handler,idx,total,res,later}){
   const meta=lvlMeta(q.lvl);
-  return `<div class="qmode ${mode}">${progHTML(idx,total,res)}
+  return `<div class="qmode ${mode} ask${q.fmt==='slider'?' sl':''}">${progHTML(idx,total,res)}<div class="qsp" style="flex-grow:4"></div>
       <div class="qlabel">${mode==='self'?'About you':'Guess '+esc(name)}</div>
       <div class="qtext">${esc(q.label)}</div>
-      <div id="body">${inputHTML(q,handler,mode,name,said)}</div>
+      <div id="body" class="qbody">${inputHTML(q,handler,mode,name,said)}</div>
       ${said!=null&&q.fmt!=='slider'?`<div class="yousaid">You said: <b>${esc(answerText(q,said))}</b></div>`:''}
       ${later?`<div class="qlater">You see ${esc(name)}’s answer once they have played.</div>`:''}
+      ${q.fmt==='slider'?'':'<div class="qsp" style="flex-grow:5"></div>'}
     </div>
-    <div class="qfoot"><span class="pill l${q.lvl}"><i class="lvdot"></i>${meta.name}</span>${shareBtn(`shareQuestion('${q.id}')`,'Share this question')}</div>`;
+    <div class="qfoot">${q.lvl===4?`<span class="pill l4"><i class="lvdot"></i>${meta.name}</span>`:'<span></span>'}${shareBtn(`shareQuestion('${q.id}')`,'Share this question')}</div>`;
 }
 function inputHTML(q,h,mode,name,said){
   if(q.fmt==='binary')return `<div class="binary">${q.options.map((o,i)=>`<button class="opt" data-i="${i}" onclick="onPick('${h}',${i})">${esc(o)}</button>`).join('')}</div>`;
@@ -2181,7 +2218,7 @@ function inputHTML(q,h,mode,name,said){
     ${said!=null?`<div class="scale-you"><span style="left:${said}%">You</span></div>`:''}
     <div class="sld-ends"><span id="sldl">${esc(e2[0])}</span><span id="sldr">${esc(e2[1])}</span></div></div>
     <div class="scale-cap ask" id="sldv">${mode==='guess'?`Slide to where you think ${esc(name)} is.`:'Slide to where you are.'}</div>
-    <button class="btn" id="sldgo" disabled onclick="onSlider('${h}')">Continue</button>`;
+    <div class="qsp" style="flex-grow:1"></div><button class="btn" id="sldgo" disabled onclick="onSlider('${h}')">Continue</button>`;
 }
 let SCALE=null, PICKING=false;
 // Shows place v (0..100 in tens) as chosen. p is where the knob stands in percent: under the
