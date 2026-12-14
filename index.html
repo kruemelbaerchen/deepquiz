@@ -720,17 +720,15 @@ const Q=[
 const QBYID=Object.fromEntries(Q.map(q=>[q.id,q]));
 const LEVELS=[{n:1,name:'Everyday'},{n:2,name:'Personal'},{n:3,name:'Deep'},{n:4,name:'Spicy'}];
 const ROUND_Q=3;
-// A duel has three rounds, and whoever wins more of them wins the duel. If the two are
-// level after three rounds, one more round is played at a time until someone leads (the
-// "decider"). A fixed length means both players always know how far along they are, and
-// every duel reaches the deep questions of its last round.
-// Duels started before the switch keep the "first to 3" they were started with, so no
-// running duel changes its rules. Which rule applies is derived from the duel's creation
-// time, so every client reaches the same answer.
-const ROUNDS=3, OLD_TARGET=3, RULE_SWITCH=Date.parse('2026-12-13T23:00:00Z');
+// A duel is best of three rounds: it ends as soon as someone has won two, so no round is ever
+// played after the winner is certain. If three rounds are over and nobody has two (tied
+// rounds), whoever has won more wins; if the two are level, one more round is played at a time
+// until someone leads (the decider). Duels from before the switch keep the rule they were
+// started with: first to three wins.
+const ROUNDS=3, WINS=2, OLD_TARGET=3, RULE_SWITCH=Date.parse('2026-12-13T23:00:00Z');
 function legacy(d){return !!(d&&d.created_at&&Date.parse(d.created_at)<RULE_SWITCH);}
 // played = number of decided rounds in this duel
-function decided(d,played){const a=d.wins_a||0,b=d.wins_b||0;return legacy(d)?Math.max(a,b)>=OLD_TARGET:(played>=ROUNDS&&a!==b);}
+function decided(d,played){const a=d.wins_a||0,b=d.wins_b||0;return legacy(d)?Math.max(a,b)>=OLD_TARGET:Math.max(a,b)>=WINS||(played>=ROUNDS&&a!==b);}
 // How a round is called: "Round 2", and past the third round "Decider".
 function rName(n){return legacy(D)||n<=ROUNDS?`Round ${n}`:(n===ROUNDS+1?'Decider':`Decider ${n-ROUNDS}`);}
 function rIn(n){return legacy(D)||n<=ROUNDS?`round ${n}`:'the decider';}
@@ -1100,7 +1098,7 @@ async function buildOpp(){
     g.lead=leadText(meA?g.active.wins_a:g.active.wins_b,meA?g.active.wins_b:g.active.wins_a);
     // where the duel stands: the round being played, or the next one if the last is decided
     const rn=(cur&&cur.a_correct!=null)?rs.length+1:Math.max(1,rs.length);
-    g.roundTxt=legacy(g.active)?`First to ${OLD_TARGET}`:rn<=ROUNDS?`Round ${rn} of ${ROUNDS}`:'Decider round';
+    g.roundTxt=legacy(g.active)?`First to ${OLD_TARGET}`:rn<=ROUNDS?`Round ${rn}`:'Decider';
     // a decided round the player has not opened yet is not given away here
     g.status=g.roundTxt+(g.lead&&doneNo<=seenFor(g.active.id)?' · '+g.lead:'');
   });
@@ -1397,7 +1395,7 @@ function challengeConfirm(){
   screen.innerHTML=`<div class="mt center">
     <div style="width:56px;height:5px;border-radius:99px;margin:0 auto 14px;background:hsl(${hueFor(u.username)} 62% 46%)"></div>
     <h2>Duel <span style="color:${nameTint(u.username)}">${esc(u.username)}</span>?</h2>
-    <p class="sub">You start: answer about yourself, then guess what they’ll say. Whoever wins more of the three rounds wins.</p></div>
+    <p class="sub">You start: answer about yourself, then guess what they’ll say. First to win two rounds wins.</p></div>
     <label class="spicy-row mt"><input type="checkbox" id="spicyTog" checked> <span>Include <b class="l4">Spicy</b> questions</span></label>
     <div class="footer-btn stack"><button class="btn" id="chGo">Start the duel</button>
       <button class="btn ghost" onclick="${chBack?`leaderboard('${chBack}')`:'challengeScreen()'}">Back</button></div>`;
@@ -1569,7 +1567,7 @@ function gpResult(){
   const loggedIn=me&&me.username;if(!loggedIn){pendingPlayUser=ch.n;authMode='signup';}
   $top.textContent='Round 1';
   screen.innerHTML=`<div class="center mt"><div class="bigmark">${ch.q.map((qid,i)=>{const s=scoreOne(QBYID[qid],GP.guesses[i],ch.a[i]);return mark(s>=1?'hit':s>0?'half':'miss',44);}).join('')}</div><h2>You know ${esc(ch.n)} ${c}/${ROUND_Q}</h2>
-    <p class="sub">Now ${esc(ch.n)} has to guess your answers. ${loggedIn?'Start the duel to send them over.':'Create an account to keep the duel going.'} The duel has three rounds.</p></div>
+    <p class="sub">Now ${esc(ch.n)} has to guess your answers. ${loggedIn?'Start the duel to send them over.':'Create an account to keep the duel going.'} First to win two rounds wins.</p></div>
     <div class="section-t">Your guesses</div>${ov}
     <div class="footer-btn"><button class="btn" onclick="${loggedIn?'finalizeChallenge()':'authScreen()'}">${loggedIn?'Start the duel':'Create my account'}</button></div>`;
 }
@@ -1680,12 +1678,12 @@ function aboutMe(r,i,myG,opSelf,opG,mySelf){
 // The standing of the duel as dots only (round result): the numbers there are the round's.
 function duelDots(){
   const myW=myRole==='a'?D.wins_a:D.wins_b, opW=myRole==='a'?D.wins_b:D.wins_a;
-  let p='',o='';for(let i=0,n=legacy(D)?OLD_TARGET:ROUNDS;i<n;i++){p+=`<span class="pip ${i<myW?'me':''}"></span>`;o+=`<span class="pip ${i<opW?'op':''}"></span>`;}
+  let p='',o='';for(let i=0,n=legacy(D)?OLD_TARGET:Math.max(WINS,myW,opW);i<n;i++){p+=`<span class="pip ${i<myW?'me':''}"></span>`;o+=`<span class="pip ${i<opW?'op':''}"></span>`;}
   return `<div class="pips named"><b class="me">You</b>${p}<span style="width:8px"></span>${o}<b class="op">${esc(oppName)}</b></div>`;
 }
 function duelHeader(){
   const myW=myRole==='a'?D.wins_a:D.wins_b, opW=myRole==='a'?D.wins_b:D.wins_a;
-  let p='',o='';for(let i=0,n=legacy(D)?OLD_TARGET:ROUNDS;i<n;i++){p+=`<span class="pip ${i<myW?'me':''}"></span>`;o+=`<span class="pip ${i<opW?'op':''}"></span>`;}
+  let p='',o='';for(let i=0,n=legacy(D)?OLD_TARGET:Math.max(WINS,myW,opW);i<n;i++){p+=`<span class="pip ${i<myW?'me':''}"></span>`;o+=`<span class="pip ${i<opW?'op':''}"></span>`;}
   return `<div class="wins"><span class="me">You ${myW}</span><span class="dash">vs</span><span class="op">${opW} ${esc(oppName)}</span></div><div class="pips">${p}<span style="width:8px"></span>${o}</div>`;
 }
 // go = the player has just asked to play on (from a result screen): if it is their turn,
@@ -1697,7 +1695,7 @@ async function openDuel(id,go){
   D=duel;myRole=D.a===me.id?'a':'b';oppId=myRole==='a'?D.b:D.a;oppName=myRole==='a'?D.b_name:D.a_name;
   let {data:rounds}=await sb.from('rounds').select('*').eq('duel_id',id).order('round_no');
   RND=canonRounds(rounds);
-  if(D.status!=='finished'&&decided(D,RND.filter(r=>r.a_correct!=null).length)){await finishByWins();return duelResult();}
+  if(D.status!=='finished'&&decided(D,RND.filter(r=>r.a_correct!=null).length))await finishByWins();
   if(D.status==='finished'){
     // the other player closed the last round and with it the duel: reveal that round first
     const fin=[...RND].reverse().find(r=>r.a_correct!=null);
@@ -1726,7 +1724,7 @@ async function openDuel(id,go){
   matchScreen(cur,nx);
 }
 function matchScreen(cur,nx){
-  $top.textContent=legacy(D)?`First to ${OLD_TARGET}`:dispNo(cur)<=ROUNDS?`Round ${dispNo(cur)} of ${ROUNDS}`:'Decider';
+  $top.textContent=legacy(D)?`First to ${OLD_TARGET}`:dispNo(cur)<=ROUNDS?`Round ${dispNo(cur)}`:'Decider';
   const resolved=RND.filter(r=>r.a_correct!=null);
   const rows=resolved.map(r=>{const myC=myRole==='a'?r.a_correct:r.b_correct,opC=myRole==='a'?r.b_correct:r.a_correct;
     const res=r.winner===me.id?['won','Won']:r.winner?['lost','Lost']:['draw','Tied'];
