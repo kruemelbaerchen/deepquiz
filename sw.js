@@ -12,8 +12,24 @@ self.addEventListener('activate', e => {
     caches.keys()
       .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
+      .then(() => outdated())
+      // started here but not waited for: the new page load itself waits for this worker
+      .then(list => { list.forEach(c => { c.navigate(c.url).catch(() => {}); }); })
   );
 });
+
+// The phone keeps an installed app open in the background for days, and versions from before
+// 15 December 2026 never look for a newer one. But the phone updates this file on its own
+// (at least once a day while the app is used), so this worker finds them: pages that can keep
+// themselves up to date say so when asked, all others are loaded anew, once. Answers are
+// saved one by one, so a running round continues where it was.
+function outdated() {
+  return self.clients.matchAll({ type: 'window' }).then(list => Promise.all(list.map(c => new Promise(done => {
+    const ch = new MessageChannel(), t = setTimeout(() => done(c), 2500);
+    ch.port1.onmessage = () => { clearTimeout(t); done(null); };
+    try { c.postMessage({ dq: 'updates-itself?' }, [ch.port2]); } catch (_) { clearTimeout(t); done(null); }
+  }))).then(r => r.filter(Boolean)));
+}
 
 self.addEventListener('fetch', e => {
   const req = e.request;

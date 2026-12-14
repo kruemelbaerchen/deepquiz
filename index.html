@@ -191,6 +191,10 @@
   .ovrow .line{color:var(--muted); line-height:1.45;} .ovrow .line+.line{margin-top:5px;}
   .ovrow .line span{display:block;} .ovrow .line .said{padding-left:19px;} .ovrow .line .mks{display:inline-block;}
   .ovrow .line b{color:var(--text);}
+  .fold .foldbody{display:none;} .fold.open .foldbody{display:block;}
+  .fold>button.section-t{display:flex; align-items:center; gap:8px; width:100%; background:none; border:0; text-align:left; font-family:var(--body); cursor:pointer; margin:8px 0 0; padding:10px 0 8px;}
+  .fold>button i{width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg); transition:transform .15s; flex:none;}
+  .fold.open>button i{transform:translateY(-2px) rotate(45deg);}
   .tops{display:flex; gap:2px;} .tops:empty{display:none;}
   .tops button{flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; gap:1px; padding:10px 3px 8px; background:transparent; border:0; border-radius:8px; cursor:pointer; font-family:var(--body); color:var(--text);}
   .tops button:active{background:var(--track);}
@@ -764,16 +768,44 @@ function nameTint(n){const h=hueFor(n);return `hsl(${h} 70% 30%)`;} // dark enou
 // Default auth mode is LOGIN (most visitors already have an account by now).
 // Exception: guests arriving via an invite link get signup (set in gpResult) — they're new.
 let me=null, authMode='login', pendingPlayUser=null;
-let D=null,RND=[],DG=null,myRole=null,oppId=null,oppName=null,playRound=null,recentOpps=[],GP=null,pendingChallenge=null,pendingDuel=null,OPP=[],showQuiet=false;
+let D=null,RND=[],DG=null,myRole=null,oppId=null,oppName=null,playRound=null,recentOpps=[],GP=null,pendingChallenge=null,pendingDuel=null,OPP=[];
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window._instEvt=e;});
 
+// An app on the home screen is rarely closed: the phone keeps it in the background for days and
+// shows the old page again. So whenever it comes back to the front, it asks the server whether
+// there is a newer version and loads it, but only on the home or login screen with nothing
+// typed, never in the middle of something; otherwise the next visit to the home screen does it.
+// The home screen's list is refreshed at the same time, so a finished turn shows at once.
+// "Newer" = the server's file is younger than the page that is running. Each version is loaded
+// at most once per session, so a server that disagrees with itself can never cause a loop.
+const UPD={at:0,due:0,hid:0};
+async function serverDate(){const r=await within(fetch(location.pathname,{method:'HEAD',cache:'no-store'}),8000);return r.ok?Date.parse(r.headers.get('last-modified')||'')||0:0;}
+function updIdle(){if(location.hash)return false;if(document.getElementById('tops'))return true;
+  const u=document.getElementById('username'),p=document.getElementById('password');return !!document.getElementById('authBtn')&&!!u&&!u.value&&!p.value;}
+function updApply(){if(!UPD.due||!updIdle())return false;
+  // the extra history entry is just being taken back (BK): a reload now would be cancelled by it
+  if(BK.armed||BK.dropping){setTimeout(updApply,400);return false;}
+  try{if(+sessionStorage.getItem('dq_upd')>=UPD.due){UPD.due=0;return false;}sessionStorage.setItem('dq_upd',UPD.due);}catch(e){UPD.due=0;return false;}
+  location.reload();return true;}
+async function updCheck(){
+  if(updApply())return true;
+  if(Date.now()-UPD.at<60000)return false;UPD.at=Date.now();
+  try{const d=await serverDate(),mine=Date.parse(document.lastModified)||0;if(d&&mine&&d>mine+2000)UPD.due=d;}catch(e){}
+  return updApply();
+}
+async function cameBack(){const away=Date.now()-(UPD.hid||Date.now());
+  if(!(await updCheck())&&away>15000&&me&&me.username&&document.getElementById('tops'))home();}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cameBack();else UPD.hid=Date.now();});
+window.addEventListener('pageshow',e=>{if(e.persisted)cameBack();});
 async function init(){
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});
     // a tapped notification asks the open app to show its duel
-    navigator.serviceWorker.addEventListener('message',e=>{const d=e.data;if(!d||d.dq!=='open'||typeof d.url!=='string')return;
+    navigator.serviceWorker.addEventListener('message',e=>{const d=e.data;
+      if(d&&d.dq==='updates-itself?'){if(e.ports[0])e.ports[0].postMessage(1);return;} // see outdated() in sw.js
+      if(!d||d.dq!=='open'||typeof d.url!=='string')return;
       try{const h=new URL(d.url,location.href).hash;if(h){history.replaceState(history.state,'',h);route();}}catch(_){}});}
   let session=null;try{({data:{session}}=await within(sb.auth.getSession(),8000));if(session&&session.user)await within(loadMe(session.user),15000);}catch(e){me=null;}
-  route();pushSync();}
+  route();pushSync();updCheck();}
 async function loadMe(user){
   PUSH={ready:null,on:false};VOTES={ready:null,mine:{}};VSAVE={};scoresLoad();
   const {data}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
@@ -1094,6 +1126,14 @@ async function backToOpponent(){
   const i=OPP.findIndex(g=>g.oid===oppId);
   return i>=0?opponentScreen(i):goHome();
 }
+// Lists of duels where there is nothing to do can be folded away. Tapping the headline opens
+// or closes the list on the spot (no reload, no jump), and the choice is remembered.
+const FOLD={waiting:true,quiet:false};
+try{Object.assign(FOLD,JSON.parse(localStorage.getItem('dq_fold')||'{}'));}catch(e){}
+function foldHTML(key,title,rows){
+  return `<div class="fold${FOLD[key]?' open':''}"><button class="section-t" aria-expanded="${!!FOLD[key]}" onclick="foldTap(this,'${key}')">${title}<i></i></button><div class="foldbody">${rows}</div></div>`;}
+function foldTap(btn,key){FOLD[key]=!FOLD[key];btn.parentElement.classList.toggle('open',FOLD[key]);btn.setAttribute('aria-expanded',FOLD[key]);
+  try{localStorage.setItem('dq_fold',JSON.stringify(FOLD));}catch(e){}}
 async function home(){
   duelBack='home';oppFrom=null;chBack=null;topRight();clearHash();spin();
   await buildOpp();
@@ -1115,22 +1155,18 @@ async function home(){
   if(news.length)body+=`<div class="section-t">New results (${news.length})</div>`+news.join('');
   if(turn.length)body+=`<div class="section-t">Your turn (${turn.length})</div>`
     +turn.map(({g,i})=>row(g,i,'<span class="badge turn">Play</span>',g.quiet?`No move for ${idleText(g.idle)}`:g.status,`openDuel('${g.active.id}')`)).join('');
-  if(waiting.length)body+=`<div class="section-t">Waiting for them (${waiting.length})</div>`
-    +waiting.map(({g,i})=>row(g,i,'<span class="badge wait">Waiting</span>',g.status)).join('');
+  if(waiting.length)body+=foldHTML('waiting',`Waiting for them (${waiting.length})`,waiting.map(({g,i})=>row(g,i,'<span class="badge wait">Waiting</span>',g.status)).join(''));
   if(!turn.length&&!news.length)body+=(waiting.length||quiet.length)
     ?`<p class="sub" style="margin-top:12px">Nothing to play right now. Give someone a nudge, or start a new duel.</p>`
     :`<p class="sub" style="margin-top:12px">No duels running. Challenge someone below.</p>`;
-  if(quiet.length){
-    body+=`<div class="section-t" style="cursor:pointer" onclick="showQuiet=!showQuiet;home()">${showQuiet?'▾':'▸'} Gone quiet (${quiet.length})</div>`;
-    if(showQuiet)body+=quiet.map(({g,i})=>row(g,i,'<span class="badge wait">Waiting</span>',`No move for ${idleText(g.idle)}`)).join('');
-  }
+  if(quiet.length)body+=foldHTML('quiet',`Gone quiet (${quiet.length})`,quiet.map(({g,i})=>row(g,i,'<span class="badge wait">Waiting</span>',`No move for ${idleText(g.idle)}`)).join(''));
   screen.innerHTML=`<div class="mt"><h2>Hi ${esc(me.username)}</h2></div>
     ${body}
     <div class="footer-btn stack">
       <button class="btn" onclick="challengeScreen()">Challenge a friend</button>
       <div class="tops" id="tops">${topsHTML()}</div></div>
     ${installHint()}`;
-  topsFill();
+  topsFill();updApply();
 }
 // Under the main button stands one row of numbers, like the counters of a profile: how many
 // friends I play with, who knows me best, my highest DeepMatch. A tap opens the list behind
