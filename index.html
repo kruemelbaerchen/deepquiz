@@ -147,6 +147,8 @@
   .footer-btn{margin-top:auto; padding-top:18px;} .stack{display:flex; flex-direction:column; gap:10px;}
   .center{text-align:center;} .mt{margin-top:18px;} .mt2{margin-top:26px;}
   .hint{font-size:12px; color:var(--muted); text-align:center; margin-top:10px; line-height:1.5;}
+  .more{font-size:13px; color:var(--muted); text-align:center; margin:16px 0 0; line-height:1.5;}
+  .more a{color:var(--text); font-weight:700; text-decoration:underline; text-underline-offset:2px; cursor:pointer; white-space:nowrap;}
   .hint a{color:var(--text);}
   .err{color:var(--red); font-size:13px; text-align:center; min-height:16px; margin-top:8px;}
   .bigmark{display:flex; justify-content:center; gap:10px; margin-bottom:10px;} .mk{display:block; flex:none;}
@@ -2005,9 +2007,20 @@ function roundResult(r){
     <h2>${tie?'Round tied':iWon?'You win the round!':esc(oppName)+' wins the round'}</h2>
     <p class="sub">You ${myC} · ${esc(oppName)} ${opC}${perfect?' · <b class="perfect">a perfect round</b>':''}</p></div>${duelHeader()}
     ${next?`<p class="sub center" style="margin:2px 0 4px">${next}</p>`:''}
-    <div class="section-t">This round</div>${roundRevealHtml(r)}
+    <div class="section-t">This round</div>${roundRevealHtml(r)}<div id="moreOffer"></div>
     <div class="footer-btn stack">${finished?`<button class="btn" onclick="duelResult()">See the final result</button>`:`<button class="btn" onclick="openDuel('${D.id}',true)">${label}</button>
       <button class="btn ghost" onclick="backToOpponent()">Back</button>`}</div>`;
+  if(!finished)moreOffer();
+}
+// A player who has only one opponent is told once, at a round result, that several duels
+// can run at the same time. One quiet line with a link under the list: never a pop-up,
+// never a second time on this device, and nothing at all for players with more opponents.
+async function moreOffer(){
+  const k='dq_more_'+me.id;try{if(localStorage.getItem(k))return;}catch(e){return;}
+  try{await buildOpp();}catch(e){return;}
+  const el=document.getElementById('moreOffer');if(!el||OPP.length!==1)return;
+  el.innerHTML=`<p class="more">You can play several duels at the same time. <a onclick="challengeScreen()">Challenge another friend</a></p>`;
+  try{localStorage.setItem(k,1);}catch(e){}
 }
 // After a move there is always something to do next: another duel where it is your turn,
 // or a nudge and a new challenge. At most two actions plus Back.
