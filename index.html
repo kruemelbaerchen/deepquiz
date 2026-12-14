@@ -189,16 +189,22 @@
   .fbverdict{animation:rise .28s ease-out .36s both;}
   .fbnote,.scale.fb{animation:rise .28s ease-out .44s both;}
   .fbrow{animation:rise .28s ease-out .5s both;} .fbrow+.fbrow{animation-delay:.6s;}
+  .fbabout{margin-top:8px; margin-bottom:6px; padding:9px 13px; animation:rise .28s ease-out .85s both;}
+  .fbscore{text-align:center; font-size:13px; color:var(--muted); margin:0 0 4px; animation:rise .28s ease-out 1s both;}
+  /* with the second guess on it the screen is taller, so everything above sits a little closer */
+  .duo~.fbig{margin:2px 0 4px;} .duo~.fbverdict{font-size:23px; margin-bottom:8px;} .duo~.fbnote{margin:-4px 0 6px;}
+  .duo~.fbrow{padding:8px 14px; margin-bottom:6px;} .duo~.scale.fb{margin-bottom:8px;}
+  .qlater{font-size:13px; color:var(--muted); margin-top:16px; text-align:center;}
   .bigmark .mk{animation:pop .5s cubic-bezier(.2,.8,.3,1) .05s both;}
   .bigmark .mk:nth-child(2){animation-delay:.2s;} .bigmark .mk:nth-child(3){animation-delay:.35s;}
   .qmode .prog span.r1{background:var(--green);} .qmode .prog span.r0{background:var(--red);}
   .qmode .prog span.rh{background:linear-gradient(90deg,#A84D08 50%,#FBE9B8 50%);}
   .perfect{color:var(--green);}
-  @media (prefers-reduced-motion:reduce){ .fbig .mk,.fbverdict,.fbnote,.scale.fb,.fbrow,.bigmark .mk{animation:none;} }
+  @media (prefers-reduced-motion:reduce){ .fbig .mk,.fbverdict,.fbnote,.scale.fb,.fbrow,.fbabout,.fbscore,.bigmark .mk{animation:none;} }
   /* Safety net: these elements start hidden and are shown by their animation. Should a
      browser not run it (a tab in the background), a timer sets .still after 1.4s and
      everything is simply there. */
-  .still .fbig .mk,.still .fbverdict,.still .fbnote,.still .scale.fb,.still .fbrow,.still .bigmark .mk{animation:none;}
+  .still .fbig .mk,.still .fbverdict,.still .fbnote,.still .scale.fb,.still .fbrow,.still .fbabout,.still .fbscore,.still .bigmark .mk{animation:none;}
   /* On a phone the app fills the screen, so the page behind it must have the SAME colour
      as the app. iPhones tint the area around the status bar with the page background and
      fade it into the content; a darker backdrop showed up there as a smudged band. */
@@ -930,10 +936,10 @@ async function buildOpp(){
     if(!g.active){g.kind='past';return;}
     const meA=g.active.a===me.id,myR=meA?'a':'b';
     const rs=canonRounds(byDuel[g.active.id]||[]),cur=rs[rs.length-1];
-    let turn=cur?roundStage(cur).turn:myR;
-    if(cur&&turn==null)turn=starterRole(cur.round_no+1); // round resolved, next not created yet → next starter acts
+    let turn=cur?roundStage(cur,g.active).turn:myR;
+    if(cur&&turn==null)turn=merged(g.active)?'both':starterRole(cur.round_no+1); // round resolved, next not created yet
     g.idle=idleDays(g.active,byDuel[g.active.id]);g.quiet=g.idle>=QUIET_DAYS;
-    g.kind=turn===myR?'turn':(g.quiet?'quiet':'waiting');
+    g.kind=(turn===myR||turn==='both')?'turn':(g.quiet?'quiet':'waiting');
     // A round was decided by the other player and this player has not seen how it went.
     // (When it is their turn, opening the duel shows it first anyway.)
     const doneNo=Math.max(0,...rs.filter(r=>r.a_correct!=null).map(r=>r.round_no));
@@ -1179,7 +1185,7 @@ function challengeConfirm(){
   screen.innerHTML=`<div class="mt center">
     <div style="width:56px;height:5px;border-radius:99px;margin:0 auto 14px;background:hsl(${hueFor(u.username)} 62% 46%)"></div>
     <h2>Duel <span style="color:${nameTint(u.username)}">${esc(u.username)}</span>?</h2>
-    <p class="sub">Three rounds of ${ROUND_Q} questions, and they get deeper each round. Whoever wins more rounds wins the duel. You start by answering about yourself.</p></div>
+    <p class="sub">Three rounds of ${ROUND_Q} questions, and they get deeper each round. Whoever wins more rounds wins the duel. You start: answer about yourself and guess their answers.</p></div>
     <label class="spicy-row mt"><input type="checkbox" id="spicyTog" checked> <span>Include <b class="l4"><i class="lvdot" style="margin-right:5px;vertical-align:1px"></i>Spicy</b> questions <span style="color:var(--muted)">(from round 3)</span></span></label>
     <div class="footer-btn stack"><button class="btn" id="chGo">Start the duel</button>
       <button class="btn ghost" onclick="challengeScreen()">Back</button></div>`;
@@ -1271,7 +1277,7 @@ async function createDuelWith(opp,spicy,start){
   await openDuel(duel.id);
   // The player has just said "start": go straight to the first question instead of
   // showing a screen with a second start button.
-  if(start&&D&&D.id===duel.id&&D.status==='active'&&playRound&&roundStage(playRound).turn===myRole)dgStart();
+  if(start&&D&&D.id===duel.id&&D.status==='active'&&playRound&&onTurn(roundStage(playRound),myRole))dgStart();
 }
 async function routeChallenge(ch){
   if(me&&me.username){
@@ -1356,11 +1362,12 @@ async function finalizeChallenge(){
   if(error){toast('Could not start match');return home();}
   const {error:rErr}=await sb.from('rounds').insert({duel_id:duel.id,round_no:1,question_ids:pc.qids,a_self:pc.guestSelf,a_guesses:pc.guestGuesses,b_self:pc.creatorSelf});
   if(rErr){await sb.from('duels').delete().eq('id',duel.id);toast('Could not start match');return home();}
+  flag('dq_live_'+duel.id+'_1_'+me.id,true); // the guest has already seen their guesses answered
   const ups=pc.qids.map((qid,i)=>({user_id:me.id,question_id:qid,answer:pc.guestSelf[i]}));
   await sb.from('self_answers').upsert(ups);if(me.answered)pc.qids.forEach(q=>me.answered.add(q));
   duelBack='home';
   await openDuel(duel.id);
-  if(D&&D.id===duel.id&&D.status==='active'&&playRound&&roundStage(playRound).turn!==myRole)duelWaiting(playRound);
+  if(D&&D.id===duel.id&&D.status==='active'&&playRound&&!onTurn(roundStage(playRound),myRole))duelWaiting(playRound);
   tellOpponent(duel.id);
 }
 
@@ -1374,6 +1381,17 @@ async function finalizeChallenge(){
 // the stage machine below is purely fill-state-driven (worst case, one old even round takes
 // one extra sitting while a catches up on their self answers).
 function starterRole(roundNo){return 'a';}
+// MERGED TURNS (duels created from TURN_SWITCH on). A round is open to both players and
+// each plays it once: three answers about yourself, three guesses about the other. Whoever
+// plays it first guesses before the answers exist and sees nothing yet. Whoever plays it
+// second sees after each question who was right; that decides the round, and they usually
+// go straight on to the next one. Three rounds then need three returns instead of six.
+// Nobody is ever stuck behind a player who has seen a result and left, because the next
+// round can be opened by either of them.
+// Older duels keep the order they were started with (roundStage below, second half).
+const TURN_SWITCH=Date.parse('2026-12-14T09:30:00Z');
+function merged(d){return !!(d&&d.created_at&&Date.parse(d.created_at)>=TURN_SWITCH);}
+function onTurn(st,role){return st.turn===role||st.turn==='both';}
 // The DB had no unique index on (duel_id, round_no), so a race between both players'
 // clients could create DUPLICATE rows for the same round (→ stuck duels, double-counted
 // wins, "Continue" loops). canonRounds() collapses duplicates on read: per round_no keep
@@ -1388,30 +1406,49 @@ function canonRounds(rows){
     if(!c||fillScore(r)>fillScore(c)||(fillScore(r)===fillScore(c)&&String(r.created_at||'')<String(c.created_at||'')))by[k]=r;});
   return Object.values(by).sort((x,y)=>x.round_no-y.round_no);
 }
-function roundStage(r){
-  const S=starterRole(r.round_no), T=S==='a'?'b':'a';
+function roundStage(r,d){
   const full=x=>x!=null&&x.length===r.question_ids.length;
+  if(merged(d||D)){
+    // purely fill-driven, like the old order. A player's part is their answers plus their
+    // guesses; an invite link arrives with the guest's part and the creator's answers in.
+    const part=x=>full(r[x+'_self'])&&full(r[x+'_guesses']), pa=part('a'), pb=part('b');
+    if(pa&&pb)return {stage:'done',turn:null};
+    if(pa||pb)return {stage:'c_play',turn:pa?'b':'a'};
+    return {stage:'open',turn:'both'};
+  }
+  const S=starterRole(r.round_no), T=S==='a'?'b':'a';
   if(!full(r[S+'_self']))return {stage:'s_self',turn:S,S,T};
   if(!full(r[T+'_self'])||!full(r[T+'_guesses']))return {stage:'t_play',turn:T,S,T};
   if(!full(r[S+'_guesses']))return {stage:'s_guess',turn:S,S,T};
   return {stage:'done',turn:null,S,T};
 }
-function fbHTML(q,guessV,actualV,oppN,idx,res){
+function fbHTML(q,guessV,actualV,oppN,idx,res,about){
   const s=scoreOne(q,guessV,actualV),ok=s>=1,part=s>0&&s<1;
   const sl=q.fmt==='slider', sameStep=sl&&Math.round(guessV/25)===Math.round(actualV/25);
   // "Spot on" only when both sit on the same step; an old free-slider answer can score a
   // full point from the step next to it, and then the two texts below differ.
-  const cls=ok?'ok':part?'part':'no',ic=mark(ok?'hit':part?'half':'miss',60),verdict=ok?(sl&&!sameStep?'Close enough!':'Spot on!'):part?'So close!':'Not quite';
+  const cls=ok?'ok':part?'part':'no',ic=mark(ok?'hit':part?'half':'miss',about?44:60),verdict=ok?(sl&&!sameStep?'Close enough!':'Spot on!'):part?'So close!':'Not quite';
   const scale=sl?`<div class="scale fb"><div class="scale-poles"><span>${esc(q.poles[0])}</span><span>${esc(q.poles[1])}</span></div>
       <div class="scale-line">${[0,25,50,75,100].map(v=>`<i style="left:${v}%"></i>`).join('')}<span class="them" style="left:${actualV}%"></span><span class="you" style="left:${guessV}%"></span></div>
       <div class="scale-legend"><span><b class="lt"></b>${esc(oppN)}</span><span><b class="ly"></b>You</span></div></div>`:'';
   const note=sl&&part&&onStep(guessV)&&onStep(actualV)?`<div class="fbnote">One step away counts half a point.</div>`:'';
-  return `<div class="qmode guess">${progHTML(idx,ROUND_Q,res)}
+  return `<div class="qmode guess${about?' duo':''}">${progHTML(idx,ROUND_Q,res)}
     <div class="qlabel">Guess ${esc(oppN)}</div>
-    <div class="qtext" style="font-size:19px; margin-bottom:16px">${esc(q.label)}</div></div>
+    <div class="qtext" style="font-size:19px; margin-bottom:${about?8:16}px">${esc(q.label)}</div></div>
     <div class="fbig">${ic}</div><div class="fbverdict ${cls}">${verdict}</div>${note}${scale}
     <div class="fbrow them"><span class="lbl">${esc(oppN)} answered</span><b>${esc(answerText(q,actualV))}</b>${shareBtn(`shareFb('${q.id}',${actualV})`,'Share this answer')}</div>
-    <div class="fbrow"><span class="lbl">You guessed</span><b>${esc(answerText(q,guessV))}</b></div>`;
+    <div class="fbrow"><span class="lbl">You guessed</span><b>${esc(answerText(q,guessV))}</b></div>
+    ${about?`<div class="ovrow fbabout">${guessLines(scoreMark(scoreOne(q,about.guess,about.mine)),esc(oppN)+' guessed you’d say',answerText(q,about.guess),'You said',answerText(q,about.mine))}</div>
+      <div class="fbscore">This round so far: You ${about.me} · ${esc(oppN)} ${about.them}</div>`:''}`;
+}
+// What the other player guessed about this player on question i, once both sides of it
+// exist; with the points of both up to and including that question.
+function aboutMe(r,i,myG,opSelf,opG,mySelf){
+  if(!opG||opG[i]==null||!mySelf||mySelf[i]==null)return null;
+  let m=0,t=0;for(let k=0;k<=i;k++){const q=QBYID[r.question_ids[k]];
+    if(myG[k]!=null&&opSelf[k]!=null)m+=scoreOne(q,myG[k],opSelf[k]);
+    if(opG[k]!=null&&mySelf[k]!=null)t+=scoreOne(q,opG[k],mySelf[k]);}
+  return {guess:opG[i],mine:mySelf[i],me:m,them:t};
 }
 function duelHeader(){
   const myW=myRole==='a'?D.wins_a:D.wins_b, opW=myRole==='a'?D.wins_b:D.wins_a;
@@ -1428,14 +1465,18 @@ async function openDuel(id,go){
   let {data:rounds}=await sb.from('rounds').select('*').eq('duel_id',id).order('round_no');
   RND=canonRounds(rounds);
   if(D.status!=='finished'&&decided(D,RND.filter(r=>r.a_correct!=null).length)){await finishByWins();return duelResult();}
-  if(D.status==='finished')return duelResult();
+  if(D.status==='finished'){
+    // the other player closed the last round and with it the duel: reveal that round first
+    const fin=[...RND].reverse().find(r=>r.a_correct!=null);
+    if(fin&&owedReveal(fin)&&!finSeen(D.id)){playRound=fin;return revealStart(fin);}
+    return duelResult();}
   let cur=RND[RND.length-1];
   if(cur&&roundStage(cur).stage==='done'){
     let justResolved=false;
     if(cur.a_correct==null){await computeResolve(cur);justResolved=true;}
     if(D.status==='finished')return duelResult();
     // Show the result screen if this player hasn't seen this round's outcome yet
-    if(justResolved||seenNo()<cur.round_no){playRound=cur;return roundResult(cur);}
+    if(justResolved||seenNo()<cur.round_no){playRound=cur;return owedReveal(cur)?revealStart(cur):roundResult(cur);}
     const nxt=await createNextRound();if(!nxt){await finishByWins();return duelResult();}
     RND.push(nxt);cur=nxt;
   }
@@ -1445,9 +1486,9 @@ async function openDuel(id,go){
   // the other player would never be shown how the round went. The newest finished round
   // they have not seen comes first; "Continue" then leads on to the current round.
   const lastDone=[...RND].reverse().find(r=>r.a_correct!=null);
-  if(lastDone&&lastDone!==cur&&seenNo()<lastDone.round_no)return roundResult(lastDone);
-  if(go&&roundStage(cur).turn===myRole)return dgStart();
-  const nx=roundStage(cur).turn!==myRole?await nextTurnDuel(D.id):null;
+  if(lastDone&&lastDone!==cur&&seenNo()<lastDone.round_no)return owedReveal(lastDone)?revealStart(lastDone):roundResult(lastDone);
+  if(go&&onTurn(roundStage(cur),myRole))return dgStart();
+  const nx=!onTurn(roundStage(cur),myRole)?await nextTurnDuel(D.id):null;
   if(!D||D.id!==id)return;
   matchScreen(cur,nx);
 }
@@ -1457,7 +1498,7 @@ function matchScreen(cur,nx){
   const rows=resolved.map(r=>{const myC=myRole==='a'?r.a_correct:r.b_correct,opC=myRole==='a'?r.b_correct:r.a_correct;
     const res=r.winner===me.id?['won','Won']:r.winner?['lost','Lost']:['draw','Tied'];
     return `<div class="duel-row" onclick="viewRound(${r.round_no})"><div class="meta"><div class="t">${rName(dispNo(r))}</div><div class="s">You ${myC} – ${opC} ${esc(oppName)}</div></div><span class="badge ${res[0]}">${res[1]}</span></div>`;}).join('');
-  const st=roundStage(cur), myTurn=st.turn===myRole;
+  const st=roundStage(cur), myTurn=onTurn(st,myRole);
   // The screen opens with what is going on right now: whose turn it is, in the
   // biggest type, and one line on what that turn consists of. (This used to be a
   // 12px hint above the button, the smallest text on the screen.)
@@ -1467,14 +1508,20 @@ function matchScreen(cur,nx){
     // All that is left for this player is guessing: also true when their own answers came
     // in earlier (an invite link carries them), and then the button must say so too.
     const selfDone=(cur[myRole+'_self']||[]).length===cur.question_ids.length;
-    const label=(st.stage==='s_guess'||selfDone)?`Guess ${esc(oppName)}`
-      :(st.stage==='s_self'&&dispNo(cur)===1)?'Start the duel'   // only the very first move
+    const blind=st.stage==='open', fresh=!(cur[myRole+'_self']||[]).length;
+    const label=(st.stage==='s_guess'||(selfDone&&!blind))?`Guess ${esc(oppName)}`
+      :((st.stage==='s_self'||(blind&&fresh&&myRole==='a'))&&dispNo(cur)===1)?'Start the duel'   // only the very first move
       :`Play ${rIn(dispNo(cur))}`;
     head='Your turn';
-    sub=st.stage==='s_self'?`Answer ${ROUND_Q} questions about yourself. Then it’s ${esc(oppName)}’s turn.`
+    // back in a turn that was left halfway (merged order): say so instead of describing a fresh one
+    const myGn=(cur[myRole+'_guesses']||[]).length, midway=merged(D)&&!fresh&&!(selfDone&&!blind&&!myGn);
+    sub=midway?`You’re partway through ${rIn(dispNo(cur))}. It goes on where you stopped.`
+      :blind?`Answer ${ROUND_Q} questions about yourself and guess how ${esc(oppName)} will answer them. You see how it went once ${esc(oppName)} has played.`
+      :st.stage==='s_self'?`Answer ${ROUND_Q} questions about yourself. Then it’s ${esc(oppName)}’s turn.`
       :(st.stage==='s_guess'||selfDone)?`${esc(oppName)} has answered. Guess what they said to finish ${rIn(dispNo(cur))}.`
+      :st.stage==='c_play'?`${esc(oppName)} has played ${rIn(dispNo(cur))}. Answer about yourself and guess what they said. After each question you see who was right.`
       :`Answer about yourself, then guess what ${esc(oppName)} said.`;
-    action=`<button class="btn" onclick="dgStart()">${label}</button>
+    action=`<button class="btn" onclick="dgStart()">${midway?`Continue ${rIn(dispNo(cur))}`:label}</button>
       <button class="btn ghost" onclick="backToOpponent()">Back</button>`;
   } else {
     head=`Waiting for ${esc(oppName)}`;
@@ -1503,7 +1550,12 @@ function dgStart(){
   if(st.stage==='s_self')mode='self_only';
   else if(st.stage==='s_guess')mode='guess_only';
   else mode=hasSelf?'guess_only':'interleaved'; // t_play
-  const tgt=r[oppR+'_self'];
+  // Merged order: nothing of the other player is used until their whole part is in, so a
+  // turn is either revealed question by question or not at all, never half.
+  // (A turn begun before the other player was done stays unrevealed to its end, and is then
+  // revealed in one go, see dgSubmit.)
+  const oppFull=!merged(D)||(roundStage(r).stage==='c_play'&&roundStage(r).turn===myRole&&!wasBlind(r));
+  const tgt=oppFull?r[oppR+'_self']:null;
   // Answers persist per question (see dgSelf/dgGuess), so a quit mid-turn RESUMES here
   // instead of restarting. Restarting must never re-open a question whose feedback was
   // already shown; that would hand out free points (invariant I3).
@@ -1513,7 +1565,7 @@ function dgStart(){
   else {const s=mySelf.length,g=myG.length;
     if(s>g){idx=Math.min(g,ROUND_Q-1);phase='guess';}
     else {idx=Math.min(s,ROUND_Q-1);phase='self';}}
-  DG={round:r,idx,mode,phase,selfA:mySelf.slice(),guesses:myG.slice(),targetSelf:tgt?tgt.slice():[],fb:null};
+  DG={round:r,idx,mode,phase,selfA:mySelf.slice(),guesses:myG.slice(),targetSelf:tgt?tgt.slice():[],theirG:oppFull?(r[oppR+'_guesses']||[]).slice():[],fb:null};
   dgRender();
 }
 function dgRender(){
@@ -1527,7 +1579,7 @@ function dgRender(){
   const oppR=myRole==='a'?'b':'a', decides=(r[oppR+'_guesses']||[]).length===r.question_ids.length;
   if(DG.fb){
     DG.await={k:'fb'};
-    screen.innerHTML=`${fbHTML(q,DG.fb.guess,DG.fb.actual,oppName,DG.idx,res)}
+    screen.innerHTML=`${fbHTML(q,DG.fb.guess,DG.fb.actual,oppName,DG.idx,res,aboutMe(r,DG.idx,DG.guesses,DG.targetSelf,DG.theirG,DG.selfA))}
       <div class="footer-btn"><button class="btn" onclick="dgFbNext()">${DG.idx<ROUND_Q-1?'Next question':decides?'See the round result':'Finish my turn'}</button></div>`;
     cheer(scoreOne(q,DG.fb.guess,DG.fb.actual));
     return;
@@ -1535,7 +1587,8 @@ function dgRender(){
   const self=DG.phase==='self';
   DG.await={k:self?'self':'guess'};
   // No scoreboard here: it cannot change during a turn and it pushed the question down.
-  screen.innerHTML=qScreen({q,mode:self?'self':'guess',name:oppName,said:self?null:DG.selfA[DG.idx],handler:self?'dgself':'dgguess',idx:DG.idx,total:ROUND_Q,res});
+  screen.innerHTML=qScreen({q,mode:self?'self':'guess',name:oppName,said:self?null:DG.selfA[DG.idx],handler:self?'dgself':'dgguess',idx:DG.idx,total:ROUND_Q,res,
+    later:!self&&DG.targetSelf[DG.idx]==null});
 }
 async function dgSelf(v){if(!DG||!DG.await||DG.await.k!=='self')return;DG.await=null;
   DG.selfA[DG.idx]=v;
@@ -1552,6 +1605,11 @@ async function dgGuess(v){if(!DG||!DG.await||DG.await.k!=='guess')return;DG.awai
   // turn can never re-open a question you have already seen the answer to
   const {error}=await sb.from('rounds').update({[myRole+'_guesses']:DG.guesses.slice(0,DG.idx+1)}).eq('id',DG.round.id).is('a_correct',null);
   if(error){toast('Couldn’t save. Check your connection.');dgRender();return;}
+  // Opening a round: the other player has not answered yet, so there is nothing to reveal.
+  if(DG.targetSelf[DG.idx]==null){
+    markBlind(DG.round);
+    if(DG.idx<ROUND_Q-1){DG.idx++;DG.phase=DG.mode==='interleaved'?'self':'guess';dgRender();}else dgSubmit();
+    return;}
   DG.fb={guess:v,actual:DG.targetSelf[DG.idx]};dgRender();}
 function dgFbNext(){if(!DG||!DG.await||DG.await.k!=='fb')return;DG.await=null;
   DG.fb=null;
@@ -1570,7 +1628,9 @@ async function dgSubmit(){
   if(DG.mode!=='guess_only'){const ups=r.question_ids.map((qid,i)=>({user_id:me.id,question_id:qid,answer:DG.selfA[i]}));await sb.from('self_answers').upsert(ups);ups.forEach(u=>me.answered&&me.answered.add(u.question_id));}
   const {data:fresh}=await sb.from('rounds').select('*').eq('id',r.id).maybeSingle();
   if(!fresh){toast('Couldn’t save. Try again.');return openDuel(D.id);}
-  if(roundStage(fresh).stage==='done'){await computeResolve(fresh);roundResult(fresh);}
+  // Both played the round at the same time: this player closed it without having seen
+  // anything, so it is revealed to them now.
+  if(roundStage(fresh).stage==='done'){await computeResolve(fresh);if(merged(D)&&wasBlind(fresh))revealStart(fresh);else roundResult(fresh);}
   else duelWaiting(fresh);
   tellOpponent(D.id);
 }
@@ -1636,7 +1696,8 @@ function isInstalled(){try{return window.matchMedia('(display-mode: standalone)'
 // How to get the app onto the home screen in this browser; '' where the browser has no way.
 function installText(){
   const ua=navigator.userAgent, ios=/iphone|ipad|ipod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
-  if(ios)return 'Tap <b>Share</b>, then <b>“Add to Home Screen”</b>.';
+  // Safari on iOS 26 keeps Share behind the three dots in its default layout
+  if(ios)return 'In Safari, tap <b>Share</b> (it can be behind the <b>three dots</b> next to the address bar), then scroll down to <b>“Add to Home Screen”</b>.';
   if(/Macintosh/.test(ua)&&/Safari/.test(ua)&&!/Chrome|Chromium|Edg\//.test(ua))return 'In Safari, open the <b>File</b> menu and choose <b>“Add to Dock”</b>.';
   if(/Firefox/.test(ua)&&!/Android/.test(ua))return '';
   return 'Open your browser menu and choose <b>“Add to Home Screen”</b> or <b>“Install”</b>.';
@@ -1686,7 +1747,7 @@ function iosNeedsInstall(){
   const m=ua.match(/Version\/(\d+)(?:\.(\d+))?/)||ua.match(/OS (\d+)_(\d+)/);
   return !!m&&(+m[1]>16||(+m[1]===16&&+(m[2]||0)>=4));
 }
-const IOS_PUSH='On an iPhone or iPad, notifications need DeepQuiz on your home screen. Tap <b>Share</b>, then <b>“Add to Home Screen”</b>, and open it from there.';
+const IOS_PUSH='On an iPhone or iPad, notifications need DeepQuiz on your home screen. In Safari, tap <b>Share</b> (it can be behind the <b>three dots</b> next to the address bar), scroll down to <b>“Add to Home Screen”</b>, and open DeepQuiz from there.';
 function swReg(){return Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(()=>r(null),2500))]);}
 function keyBytes(k){const b=atob(k.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
 function keyText(buf){let t='';for(const x of new Uint8Array(buf))t+=String.fromCharCode(x);return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
@@ -1779,6 +1840,32 @@ async function pushOffer(){
 }
 async function pushOfferTap(){const ok=await pushEnable();const box=document.getElementById('pushOffer');
   if(box)box.innerHTML=ok?`<p class="hint" style="margin:10px 0 0">Notifications are on. This device tells you when it’s your turn.</p>`:'';}
+// THE REVEAL. Whoever opened a round guessed before the answers existed. When the round is
+// decided and they come back, it is shown to them question by question, the same screen
+// as in a live turn, and only then the result. (Old order: nobody is owed one.)
+let RV=null;
+// Owed to everyone who has not seen the round yet, except where they watched their own
+// guesses being answered live (a guest playing an invite link): the list is enough then.
+function owedReveal(r){return merged(D)&&r.a_correct!=null&&seenNo()<r.round_no&&!sawLive(r);}
+function flag(k,set){if(set){window._seen[k]=1;try{localStorage.setItem(k,1);}catch(e){}return true;}
+  if(window._seen[k])return true;try{return !!localStorage.getItem(k);}catch(e){return false;}}
+function markBlind(r){flag('dq_blind_'+r.id+'_'+me.id,true);}
+function wasBlind(r){return flag('dq_blind_'+r.id+'_'+me.id);}
+function sawLive(r){return flag('dq_live_'+r.duel_id+'_'+r.round_no+'_'+me.id);}
+function revealStart(r){RV={r,idx:0,wait:true};revealRender();}
+function revealRender(){
+  const r=RV.r,i=RV.idx,q=QBYID[r.question_ids[i]],o=myRole==='a'?'b':'a';
+  const myG=r[myRole+'_guesses'],opSelf=r[o+'_self'],opG=r[o+'_guesses'],mySelf=r[myRole+'_self'];
+  $top.textContent=`${rName(dispNo(r))} · ${i+1}/${ROUND_Q}`;
+  const res=myG.slice(0,i+1).map((g,k)=>scoreOne(QBYID[r.question_ids[k]],g,opSelf[k]));
+  RV.wait=true;
+  screen.innerHTML=`${fbHTML(q,myG[i],opSelf[i],oppName,i,res,aboutMe(r,i,myG,opSelf,opG,mySelf))}
+    <div class="footer-btn"><button class="btn" onclick="revealNext()">${i<ROUND_Q-1?'Next question':'See the round result'}</button></div>`;
+  cheer(scoreOne(q,myG[i],opSelf[i]));
+}
+function revealNext(){if(!RV||!RV.wait)return;RV.wait=false;
+  if(RV.idx<ROUND_Q-1){RV.idx++;return revealRender();}
+  const r=RV.r;RV=null;roundResult(r);}
 function roundResult(r){
   markSeen(r.round_no);
   const myC=myRole==='a'?r.a_correct:r.b_correct,opC=myRole==='a'?r.b_correct:r.a_correct;
@@ -1792,8 +1879,8 @@ function roundResult(r){
       :played===ROUNDS-1?'One round left, with the deepest questions.':played===1?'Round 2 goes deeper.':'';
     const nr=RND.find(x=>x.round_no>r.round_no);
     if(nr){const st=roundStage(nr),selfDone=(nr[myRole+'_self']||[]).length===nr.question_ids.length;
-      if(st.turn===myRole)label=(st.stage==='s_guess'||selfDone)?`Guess ${esc(oppName)}`:`Play ${rIn(dispNo(nr))}`;}
-    else if(starterRole(r.round_no+1)===myRole)label=`Play ${rIn(n+1)}`;
+      if(onTurn(st,myRole))label=(st.stage==='s_guess'||(selfDone&&st.stage!=='open'))?`Guess ${esc(oppName)}`:`Play ${rIn(dispNo(nr))}`;}
+    else if(merged(D)||starterRole(r.round_no+1)===myRole)label=`Play ${rIn(n+1)}`;
   }
   const perfect=myC===ROUND_Q;
   screen.innerHTML=`<div class="center mt">${big(tie?'level':iWon?'starMe':'starThem')}
@@ -1825,7 +1912,7 @@ async function duelWaiting(r){
   const o=myRole==='a'?'b':'a',full=x=>x&&x.length===r.question_ids.length,onlyGuess=full(r[o+'_self'])&&full(r[myRole+'_self']);
   const name=`<b style="color:var(--text)">${esc(oppName)}</b>`;
   screen.innerHTML=`<div class="mt2 center">${big('wait')}<h2>Your move is in!</h2>
-    <p class="sub mt">${onlyGuess?`Now ${name} guesses your answers. That decides ${!legacy(D)&&dispNo(r)>ROUNDS?'the duel':rIn(dispNo(r))}.`:`Now it’s ${name}’s turn for ${rIn(dispNo(r))}. After that, you guess their answers.`}</p></div>
+    <p class="sub mt">${onlyGuess?`Now ${name} guesses your answers. That decides ${!legacy(D)&&dispNo(r)>ROUNDS?'the duel':rIn(dispNo(r))}.`:merged(D)?`Now it’s ${name}’s turn for ${rIn(dispNo(r))}. Then you see how you both did.`:`Now it’s ${name}’s turn for ${rIn(dispNo(r))}. After that, you guess their answers.`}</p></div>
     ${duelHeader()}<div id="pushOffer"></div><div class="footer-btn stack">${waitButtons(nx,r)}</div>`;
   pushOffer();
 }
@@ -1931,13 +2018,14 @@ function progHTML(idx,total,res){return `<div class="prog">${Array.from({length:
 let _stillT=null;
 new MutationObserver(()=>{screen.classList.remove('still');clearTimeout(_stillT);_stillT=setTimeout(()=>screen.classList.add('still'),1400);}).observe(screen,{childList:true});
 function cheer(points){if(points<1)return;try{if(navigator.vibrate)navigator.vibrate(25);}catch(e){}}
-function qScreen({q,mode,name,said,handler,idx,total,res}){
+function qScreen({q,mode,name,said,handler,idx,total,res,later}){
   const meta=lvlMeta(q.lvl);
   return `<div class="qmode ${mode}">${progHTML(idx,total,res)}
       <div class="qlabel">${mode==='self'?'About you':'Guess '+esc(name)}</div>
       <div class="qtext">${esc(q.label)}</div>
       <div id="body">${inputHTML(q,handler,mode,name,said)}</div>
       ${said!=null&&q.fmt!=='slider'?`<div class="yousaid">You said: <b>${esc(answerText(q,said))}</b></div>`:''}
+      ${later?`<div class="qlater">You see ${esc(name)}’s answer once they have played.</div>`:''}
     </div>
     <div class="qfoot"><span class="pill l${q.lvl}"><i class="lvdot"></i>${meta.name}</span>${shareBtn(`shareQuestion('${q.id}')`,'Share this question')}</div>`;
 }
