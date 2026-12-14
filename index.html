@@ -1193,7 +1193,7 @@ async function opponentScreen(i){
       else highlight=`<div class="line">Not a single real disagreement yet. Impressive.</div>`;
       // A number never stands alone, and the card stays short: a name for the score, the
       // score, what it rests on, and the one question worth talking about.
-      sim=`<div class="sim"><div class="simlab">${SCORE_NAME}</div><div class="pct">${pct}%</div><div class="line simbase">across the <b>${common.length}</b> questions you both answered</div>${highlight}</div>`;
+      sim=`<div class="sim"><div class="simlab">${SCORE_NAME}</div><div class="pct">${pct}%</div><div class="line simbase">How alike you two answer · <b>${common.length}</b> questions</div>${highlight}</div>`;
     } else {
       sim=`<div class="sim"><div class="line" style="font-size:13px;margin-top:0">Play a few more rounds together to get your ${SCORE_NAME} (${common.length} of 5 questions so far).</div></div>`;
     }
@@ -1321,7 +1321,7 @@ function challengeConfirm(){
   screen.innerHTML=`<div class="mt center">
     <div style="width:56px;height:5px;border-radius:99px;margin:0 auto 14px;background:hsl(${hueFor(u.username)} 62% 46%)"></div>
     <h2>Duel <span style="color:${nameTint(u.username)}">${esc(u.username)}</span>?</h2>
-    <p class="sub">Three rounds of ${ROUND_Q} questions. Whoever wins more rounds wins the duel. You start: answer about yourself and guess their answers.</p></div>
+    <p class="sub">You start: answer about yourself, then guess what they’ll say. Whoever wins more of the three rounds wins.</p></div>
     <label class="spicy-row mt"><input type="checkbox" id="spicyTog" checked> <span>Include <b class="l4">Spicy</b> questions</span></label>
     <div class="footer-btn stack"><button class="btn" id="chGo">Start the duel</button>
       <button class="btn ghost" onclick="${chBack?`leaderboard('${chBack}')`:'challengeScreen()'}">Back</button></div>`;
@@ -1339,7 +1339,7 @@ async function suAnswer(v){if(!SU||!SU.await)return;SU.await=false;
 function linkReady(){const link=linkFor({id:me.id,n:me.username,q:SU.ids,a:SU.answers});$top.textContent='Link ready';
   try{localStorage.setItem(linkKey(),JSON.stringify({l:link,t:Date.now()}));}catch(e){}
   screen.innerHTML=`<div class="mt2 center">${big('send')}<h2>Your link is ready</h2>
-    <p class="sub mt">Send it to anyone. They guess your answers and see their score right away. Once they sign up, it’s your turn to guess theirs.</p></div>
+    <p class="sub mt">Send it to anyone. They guess your answers. Once they sign up, you guess theirs.</p></div>
     <div class="linkbox mt">${esc(link)}</div>
     <div class="footer-btn stack"><button class="btn" id="shareBtn2">Share link</button><button class="btn ghost" onclick="goHome()">Done</button></div>`;
   document.getElementById('shareBtn2').onclick=()=>shareLink(link);}
@@ -1459,7 +1459,7 @@ function guestPlay(ch){
   if(GP.idx>0||GP.phase==='guess'){topRight();return gpRender();} // resume mid-round, skip the intro
   topRight();
   screen.innerHTML=`<div class="mt2 center">${big('berg')}<h2><span style="color:var(--accent)">${esc(ch.n)}</span> challenged you</h2>
-    <p class="sub mt">${ROUND_Q} questions. You answer each one for <b>yourself</b>, then guess what <b>${esc(ch.n)}</b> said, and see right away if you got it.</p></div>
+    <p class="sub mt">${ROUND_Q} questions. You answer each one for <b>yourself</b>, then guess what <b>${esc(ch.n)}</b> said.</p></div>
     <div class="footer-btn"><button class="btn" onclick="gpRender()">Play</button><p class="hint">No account needed.</p></div>`;
 }
 function gpRender(){
@@ -1674,10 +1674,10 @@ function matchScreen(cur,nx){
     // back in a turn that was left halfway (merged order): say so instead of describing a fresh one
     const myGn=(cur[myRole+'_guesses']||[]).length, midway=merged(D)&&!fresh&&!(selfDone&&!blind&&!myGn);
     sub=midway?`You’re partway through ${rIn(dispNo(cur))}. It goes on where you stopped.`
-      :blind?`Answer ${ROUND_Q} questions about yourself and guess how ${esc(oppName)} will answer them. You see how it went once ${esc(oppName)} has played.`
+      :blind?`Answer about yourself, then guess what ${esc(oppName)} will say. You see how it went once they have played.`
       :st.stage==='s_self'?`Answer ${ROUND_Q} questions about yourself. Then it’s ${esc(oppName)}’s turn.`
       :(st.stage==='s_guess'||selfDone)?`${esc(oppName)} has answered. Guess what they said to finish ${rIn(dispNo(cur))}.`
-      :st.stage==='c_play'?`${esc(oppName)} has played ${rIn(dispNo(cur))}. Answer about yourself and guess what they said. After each question you see who was right.`
+      :st.stage==='c_play'?`${esc(oppName)} has played ${rIn(dispNo(cur))}. Answer about yourself and guess what they said.`
       :`Answer about yourself, then guess what ${esc(oppName)} said.`;
     action=`<button class="btn" onclick="dgStart()">${midway?`Continue ${rIn(dispNo(cur))}`:label}</button>
       <button class="btn ghost" onclick="backToOpponent()">Back</button>`;
