@@ -83,9 +83,12 @@
   .vbtn{font:inherit; font-weight:700; line-height:1; padding:5px 10px; border-radius:99px; border:1.5px solid var(--soft); background:transparent; color:var(--muted); cursor:pointer;}
   .vbtn.on{background:var(--text); border-color:var(--text); color:var(--paper);}
   .sim{background:var(--card); border:1px solid var(--soft); border-radius:8px; padding:14px; margin:12px 0 2px; text-align:center;}
+  .sim .simlab{font-size:11.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); margin-bottom:4px;}
   .sim .pct{font-family:var(--head); font-size:38px; font-weight:800; letter-spacing:-1px; line-height:1.1; color:var(--text);}
   .sim .line{font-size:12.5px; color:var(--muted); margin-top:7px; line-height:1.45;}
   .sim .line b{color:var(--text);}
+  .sim .simbase{font-size:13px; margin-top:2px;}
+  .sim .simbase+.line{margin-top:12px; padding-top:12px; border-top:1px solid var(--track);}
   /* deliberately not a box: stacked under two buttons a third card looked heavy,
      and this is the least important thing on the screen */
   .install{display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px;
@@ -189,6 +192,9 @@
   .ovrow .line{color:var(--muted); line-height:1.45;} .ovrow .line+.line{margin-top:5px;}
   .ovrow .line span{display:block;} .ovrow .line .said{padding-left:19px;} .ovrow .line .mks{display:inline-block;}
   .ovrow .line b{color:var(--text);}
+  .seg{display:flex; border:1.5px solid var(--text); border-radius:8px; overflow:hidden;}
+  .seg button{flex:1; padding:12px 8px; font-family:var(--body); font-weight:700; font-size:14px; background:transparent; border:0; color:var(--text); cursor:pointer;}
+  .seg button.on{background:var(--text); color:var(--paper);}
   .lb-row{display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--soft); border-radius:8px; padding:12px 14px; margin-bottom:8px;}
   .lb-row.top{border:1.5px solid var(--text); background:var(--won-bg);}
   .lb-rank{font-weight:800; color:var(--muted); width:24px; text-align:center;} .lb-row.top .lb-rank{color:var(--text);}
@@ -280,7 +286,7 @@ const Q=[
   {id:'w3',lvl:1,fmt:'binary',label:'Beach or mountains?',options:['Beach','Mountains'],retired:1},
   {id:'w4',lvl:1,fmt:'binary',label:'Texts or calls?',options:['Texts','Calls']},
   {id:'w5',lvl:1,fmt:'slider',label:'Morning person?',poles:['Night owl','Early bird'],sides:['night owl','early bird'],mid:['Mostly night owl','In between','Mostly early bird']},
-  {id:'w6',lvl:1,fmt:'slider',label:'Cat or dog person?',poles:['Full cat','Full dog'],mid:['Mostly cat','Both','Mostly dog'],retired:1},
+  {id:'w6',lvl:1,fmt:'slider',label:'Cat or dog person?',poles:['Full cat','Full dog'],sides:['cat','dog'],mid:['Mostly cat','Both','Mostly dog'],retired:1},
   {id:'w7',lvl:1,fmt:'slider',label:'Planner or spontaneous?',poles:['Everything planned','Wing it'],sides:['planned','spontaneous'],mid:['Mostly planned','A bit of both','Mostly spontaneous']},
   {id:'w8',lvl:1,fmt:'mc',label:'Your perfect Sunday?',options:['Stay in bed','Out in nature','See friends','Get things done']},
   {id:'w9',lvl:1,fmt:'mc',label:'Go-to comfort food?',options:['Pizza / pasta','Burger / fries','Something Asian','Something sweet'],retired:1},
@@ -379,7 +385,7 @@ const Q=[
   {id:'w57',lvl:1,fmt:'slider',label:'How spicy do you like your food?',poles:['Mild','Fire'],mid:['A little kick','Medium','Hot'],retired:1},
   {id:'w58',lvl:1,fmt:'slider',label:'How good is your sense of direction?',poles:['Hopeless','Human GPS'],mid:['Pretty bad','Okay','Pretty good']},
   {id:'w59',lvl:1,fmt:'slider',label:'How glued are you to your phone?',poles:['Barely use it','It’s part of my hand'],mid:['Now and then','A fair bit','Most of the day']},
-  {id:'w60',lvl:1,fmt:'slider',label:'Sweet tooth level?',poles:['Could skip dessert','Dessert is the point'],mid:['Sometimes tempted','I like dessert','I rarely say no'],retired:1},
+  {id:'w60',lvl:1,fmt:'slider',label:'How much of a sweet tooth do you have?',poles:['Could skip dessert','Dessert is the point'],mid:['Sometimes tempted','I like dessert','I rarely say no'],retired:1},
   {id:'w61',lvl:1,fmt:'slider',label:'How annoyed do you get in a slow queue?',poles:['Zen','Internally screaming'],mid:['Mostly calm','Slightly annoyed','Getting restless']},
   {id:'w62',lvl:1,fmt:'slider',label:'How adventurous are you with food?',poles:['Order the usual','I’ll try anything'],mid:['Mostly the usual','Sometimes something new','Usually something new'],retired:1},
   {id:'w63',lvl:1,fmt:'slider',label:'How punctual are you, really?',poles:['Always late','Painfully early'],mid:['Often late','On time','A bit early']},
@@ -389,9 +395,9 @@ const Q=[
   {id:'w67',lvl:1,fmt:'slider',label:'How much do you sing in the shower or car?',poles:['Never','Full concerts'],mid:['Rarely','Sometimes','Often']},
   {id:'w68',lvl:1,fmt:'slider',label:'How long could you go without your phone?',poles:['Minutes','Days'],mid:['An hour or two','Half a day','A full day'],retired:1},
   {id:'w69',lvl:1,fmt:'slider',label:'Keep or throw away?',poles:['Throw everything out','Keep everything'],sides:['throw away','keep'],mid:['Throw most out','Half and half','Keep most']},
-  {id:'w70',lvl:1,fmt:'slider',label:'Your energy at 8 a.m.?',poles:['Zombie','Sunshine'],mid:['Barely awake','Functional','Fairly fresh'],retired:1},
+  {id:'w70',lvl:1,fmt:'slider',label:'How much energy do you have at 8 a.m.?',poles:['Zombie','Sunshine'],mid:['Barely awake','Functional','Fairly fresh'],retired:1},
   {id:'w71',lvl:1,fmt:'slider',label:'How much do you like talking to strangers?',poles:['Avoid it','Instant friends'],mid:['Only if I must','It’s fine','I enjoy it']},
-  {id:'w72',lvl:1,fmt:'slider',label:'Caffeine level?',poles:['None at all','Basically an IV drip'],mid:['One cup a day','Two or three cups','Lots'],retired:1},
+  {id:'w72',lvl:1,fmt:'slider',label:'How much caffeine do you need?',poles:['None at all','Basically an IV drip'],mid:['One cup a day','Two or three cups','Lots'],retired:1},
   {id:'w73',lvl:1,fmt:'slider',label:'How fast do you reply to messages?',poles:['Days later','Instantly'],mid:['The next day','Within hours','Pretty quickly']},
   {id:'w74',lvl:1,fmt:'slider',label:'How often do you cancel plans last minute?',poles:['Never','It’s a lifestyle'],mid:['Rarely','Sometimes','Often']},
   {id:'w75',lvl:1,fmt:'slider',label:'How grumpy do you get when you’re hungry?',poles:['Totally fine','Hangry monster'],mid:['Mostly fine','A bit grumpy','Pretty grumpy']},
@@ -457,7 +463,7 @@ const Q=[
   {id:'p72',lvl:2,fmt:'slider',label:'How dramatic are you when sick?',poles:['Silent soldier','It’s the end'],mid:['I barely mention it','I complain a bit','I complain a lot']},
   {id:'p73',lvl:2,fmt:'slider',label:'How well do you keep secrets?',poles:['They slip out','To the grave'],mid:['Not reliably','Usually','Almost always']},
   {id:'p74',lvl:2,fmt:'slider',label:'How much do you swear?',poles:['Never','Every sentence'],mid:['Rarely','Sometimes','Often']},
-  {id:'p75',lvl:2,fmt:'slider',label:'A promise from you is…',poles:['More of an idea','Law'],mid:['A good intention','Usually kept','Almost always kept'],retired:1},
+  {id:'p75',lvl:2,fmt:'slider',label:'How binding is a promise from you?',poles:['More of an idea','Law'],mid:['A good intention','Usually kept','Almost always kept'],retired:1},
   {id:'p76',lvl:2,fmt:'slider',label:'How much does sleep rule your mood?',poles:['Not at all','Entirely'],mid:['A little','Somewhat','A lot']},
   // ---- expansion pack: deep ----
   {id:'d15',lvl:3,fmt:'binary',label:'Do you believe in soulmates?',options:['Yes','No']},
@@ -503,7 +509,7 @@ const Q=[
   {id:'d55',lvl:3,fmt:'slider',label:'How lonely do you get, honestly?',poles:['Rarely','More than people think'],mid:['Now and then','Sometimes','Often']},
   {id:'d56',lvl:3,fmt:'slider',label:'How afraid are you of failing?',poles:['Not much','It paralyzes me'],mid:['Somewhat','Quite a bit','A lot']},
   {id:'d57',lvl:3,fmt:'slider',label:'How much do you like who you’re becoming?',poles:['Not really','Completely'],mid:['A little','Partly','Mostly']},
-  {id:'d58',lvl:3,fmt:'slider',label:'Do you feel “enough” as you are?',poles:['Rarely','Deeply'],mid:['Sometimes','About half the time','Mostly'],retired:1},
+  {id:'d58',lvl:3,fmt:'slider',label:'How much do you feel “enough” as you are?',poles:['Rarely','Deeply'],mid:['Sometimes','About half the time','Mostly'],retired:1},
   {id:'d59',lvl:3,fmt:'slider',label:'How heavy does your past feel?',poles:['Like a feather','Like an anchor'],mid:['Fairly light','Noticeable','Fairly heavy'],retired:1},
   {id:'d60',lvl:3,fmt:'slider',label:'How easily do you let people in?',poles:['Walls up','Door’s wide open'],mid:['Slowly','It depends','Fairly easily']},
   {id:'d61',lvl:3,fmt:'slider',label:'How scary is an ordinary life to you?',poles:['Sounds lovely','Terrifies me'],mid:['Sounds fine','Mixed feelings','Worries me']},
@@ -570,11 +576,11 @@ const Q=[
   {id:'s59',lvl:4,fmt:'slider',label:'How fast do you catch feelings after sex?',poles:['Never happens','Instantly'],mid:['Hardly ever','After a while','Quickly']},
   {id:'s60',lvl:4,fmt:'slider',label:'How confident are you naked?',poles:['Lights off, please','Full confidence'],mid:['Dim lights','Mostly comfortable','Confident']},
   {id:'s61',lvl:4,fmt:'slider',label:'How important is kissing during sex?',poles:['Optional','Essential'],mid:['Nice to have','Important','Very important']},
-  {id:'s62',lvl:4,fmt:'slider',label:'Right after: cuddles or space?',poles:['Give me space','Wrap around me'],mid:['A bit of space','A short cuddle','Lots of cuddling'],retired:1},
+  {id:'s62',lvl:4,fmt:'slider',label:'Right after: cuddles or space?',poles:['Give me space','Wrap around me'],sides:['space','cuddles'],mid:['A bit of space','A short cuddle','Lots of cuddling'],retired:1},
   {id:'s63',lvl:4,fmt:'slider',label:'How often do you think about sex?',poles:['Rarely','Constantly'],mid:['Sometimes','Regularly','Often']},
   {id:'s64',lvl:4,fmt:'slider',label:'Teasing: how much can you take?',poles:['Get to the point','Tease me forever'],mid:['A little','A fair amount','A lot']},
-  {id:'s65',lvl:4,fmt:'slider',label:'Flirting in public with a partner?',poles:['Keep it private','Anywhere, anytime'],mid:['Very subtle','A little','Happily'],retired:1},
-  {id:'s66',lvl:4,fmt:'slider',label:'New positions?',poles:['Greatest hits only','Try everything once'],mid:['Rarely','Sometimes','Often'],retired:1},
+  {id:'s65',lvl:4,fmt:'slider',label:'How much do you flirt in public with a partner?',poles:['Keep it private','Anywhere, anytime'],mid:['Very subtle','A little','Happily'],retired:1},
+  {id:'s66',lvl:4,fmt:'slider',label:'How open are you to new positions?',poles:['Greatest hits only','Try everything once'],mid:['Rarely','Sometimes','Often'],retired:1},
   {id:'s67',lvl:4,fmt:'slider',label:'How often have you faked it?',poles:['Never','More than I admit'],mid:['Once or twice','A few times','Fairly often']},
   {id:'s68',lvl:4,fmt:'slider',label:'How much does emotional connection change sex?',poles:['Barely','Completely'],mid:['A little','Noticeably','A lot'],retired:1},
   {id:'s69',lvl:4,fmt:'slider',label:'How good are your sober flirting skills?',poles:['A disaster','Smooth'],mid:['Awkward','Okay','Pretty good']},
@@ -606,9 +612,9 @@ const Q=[
   {id:'w94',lvl:1,fmt:'mc',label:'Your umbrella situation?',options:['Always have one','I just get wet','Lost it again','I own about five'],retired:1},
   {id:'w95',lvl:1,fmt:'slider',label:'How organized are your photos?',poles:['Total chaos','Sorted into albums'],mid:['Mostly chaos','Roughly sorted','Mostly sorted'],retired:1},
   {id:'w96',lvl:1,fmt:'slider',label:'How planned are your weekends?',poles:['Fully improvised','Booked solid'],mid:['Mostly improvised','One or two plans','Mostly planned'],retired:1},
-  {id:'w97',lvl:1,fmt:'slider',label:'Singing along to songs you don’t know?',poles:['Never','Full confidence, wrong words'],mid:['Rarely','Sometimes','Often'],retired:1},
+  {id:'w97',lvl:1,fmt:'slider',label:'How often do you sing along to songs you don’t know?',poles:['Never','Full confidence, wrong words'],mid:['Rarely','Sometimes','Often'],retired:1},
   {id:'w98',lvl:1,fmt:'slider',label:'How hot is your shower?',poles:['Barely warm','Boiling'],mid:['Warm','Hot','Very hot'],retired:1},
-  {id:'w99',lvl:1,fmt:'slider',label:'Ordering the strangest thing on the menu?',poles:['Never','Every time'],mid:['Rarely','Sometimes','Often'],retired:1},
+  {id:'w99',lvl:1,fmt:'slider',label:'How often do you order the strangest thing on the menu?',poles:['Never','Every time'],mid:['Rarely','Sometimes','Often'],retired:1},
   {id:'w100',lvl:1,fmt:'slider',label:'How many tabs are open on your phone?',poles:['Zero','Hundreds'],mid:['A few','A couple dozen','Close to a hundred'],retired:1},
   // ---- pack 3: personal ----
   {id:'p77',lvl:2,fmt:'binary',label:'Are you a good judge of character?',options:['Yes','Not really'],retired:1},
@@ -630,7 +636,7 @@ const Q=[
   {id:'p93',lvl:2,fmt:'mc',label:'Your best friend would say your best quality is…',options:['My loyalty','My humor','My honesty','How calm I am'],retired:1},
   {id:'p94',lvl:2,fmt:'mc',label:'A party where you know nobody. You…',options:['Find the host','Find the kitchen','Find one person and stay','Find the door']},
   {id:'p95',lvl:2,fmt:'slider',label:'How much do you need strangers to like you?',poles:['Not at all','A lot'],mid:['A little','Somewhat','Quite a bit'],retired:1},
-  {id:'p96',lvl:2,fmt:'slider',label:'Silence in a group is…',poles:['Completely fine','Mine to fill'],mid:['Mostly fine','A bit awkward','Hard to bear'],retired:1},
+  {id:'p96',lvl:2,fmt:'slider',label:'How hard is silence in a group for you?',poles:['Completely fine','Mine to fill'],mid:['Mostly fine','A bit awkward','Hard to bear'],retired:1},
   {id:'p97',lvl:2,fmt:'slider',label:'How much do you compare yourself to others?',poles:['Never','Constantly'],mid:['Rarely','Sometimes','Often']},
   {id:'p98',lvl:2,fmt:'slider',label:'How much do you say what you actually think?',poles:['I hold back','Always out loud'],mid:['I mostly hold back','Depends who’s there','I mostly say it']},
   {id:'p99',lvl:2,fmt:'slider',label:'How much does your mood show on your face?',poles:['Perfect poker face','Everyone knows instantly'],mid:['Hard to read','Sometimes shows','Easy to read']},
@@ -658,7 +664,7 @@ const Q=[
   {id:'d96',lvl:3,fmt:'slider',label:'How much do you like being alone with your own thoughts?',poles:['I avoid it','I need it'],mid:['I’d rather not','It’s okay','I like it']},
   {id:'d97',lvl:3,fmt:'slider',label:'How much has love disappointed you?',poles:['Not at all','Deeply'],mid:['A little','Somewhat','A lot']},
   {id:'d98',lvl:3,fmt:'slider',label:'How clear is what you want in five years?',poles:['No idea','Crystal clear'],mid:['A vague idea','A rough idea','Fairly clear']},
-  {id:'d99',lvl:3,fmt:'slider',label:'Do you trust that things will work out?',poles:['Not at all','Completely'],mid:['A little','Somewhat','Mostly'],retired:1},
+  {id:'d99',lvl:3,fmt:'slider',label:'How much do you trust that things will work out?',poles:['Not at all','Completely'],mid:['A little','Somewhat','Mostly'],retired:1},
   {id:'d100',lvl:3,fmt:'slider',label:'How much of your daily life did you actually choose?',poles:['Almost none','Almost all of it'],mid:['A little','About half','Most of it']},
   // ---- pack 3: spicy ----
   {id:'s77',lvl:4,fmt:'binary',label:'Would you say a fantasy out loud?',options:['Yes','Never']},
@@ -681,7 +687,7 @@ const Q=[
   {id:'s94',lvl:4,fmt:'mc',label:'Morning-after texts?',options:['Send one right away','Wait a day','Never send them','Depends entirely']},
   {id:'s95',lvl:4,fmt:'slider',label:'How easily do you get attached?',poles:['Never','Way too fast'],mid:['Slowly','It depends','Quickly']},
   {id:'s96',lvl:4,fmt:'slider',label:'How much do you like being teased in public?',poles:['Not for me','Love it'],mid:['Rather not','It’s okay','I like it']},
-  {id:'s97',lvl:4,fmt:'slider',label:'Saying what you don’t like in bed?',poles:['I say nothing','I say everything'],mid:['I hint at it','I say some things','I say most things'],retired:1},
+  {id:'s97',lvl:4,fmt:'slider',label:'How much do you say about what you don’t like in bed?',poles:['I say nothing','I say everything'],mid:['I hint at it','I say some things','I say most things'],retired:1},
   {id:'s98',lvl:4,fmt:'slider',label:'How romantic are you when nobody’s watching?',poles:['Not at all','Hopeless romantic'],mid:['A little','Somewhat','Very']},
   {id:'s99',lvl:4,fmt:'slider',label:'How much does their smell matter?',poles:['Barely','Enormously'],mid:['A little','Quite a bit','A lot']},
   {id:'s100',lvl:4,fmt:'slider',label:'How often do you think about an ex?',poles:['Never','More than I admit'],mid:['Rarely','Sometimes','Often']},
@@ -727,20 +733,16 @@ const spin=()=>{screen.innerHTML='<div class="spin"></div>';};
 // The three steps between the ends are written by hand per question (`mid`), so each scale
 // reads like natural answers to its own question. The fallback only covers a question that
 // has no `mid` yet.
-// On the 0-10 scale the two end wordings belong to 0 and 10 only ("Never" must not stand for
-// 1/10); 1-3, 4-6 and 7-9 share the three wordings in between.
-function stepText(q,v){const i=v<=0?0:v>=100?4:v<35?1:v<65?2:3;if(i===0)return q.poles[0];if(i===4)return q.poles[1];
-  if(q.mid)return q.mid[i-1];return i===2?'In between':'Mostly: '+q.poles[i===1?0:1];}
-// A slider answer sits on the 0-10 scale (v%10===0) or, from the few days with five steps,
-// on 25 or 75; anything else is an answer from the old free slider. A 0-10 answer is written
-// as a number ("7/10"). A question with two sides (`sides`) has no "more": its answer is
-// written as a share of the side it leans to ("70 % passion", in the middle "50 % each").
-function onStep(v){return v%25===0||v%10===0;}
+// Every scale answer is written the same way, whichever slider it was given on: the free
+// 0-100 slider of the early months, the five steps of a few days (25, 75) or the 0-10 slider
+// of today. A measure reads as a number out of ten ("7/10", an old 67 is "6.7/10"); a question
+// with two sides reads as the share of the side leaned to ("70% passion", "50% each"). So an
+// old answer and a new one can stand next to each other on one screen and be compared.
 function ends(q){return q.sides||q.poles;}
-function shareText(q,v){const n=v/10;return n===5?'50 % each':(n>5?n*10:100-n*10)+' % '+q.sides[n>5?1:0];}
-function answerText(q,v){if(v==null)return '—';if(q.fmt!=='slider')return q.options[v];
-  if(v%10===0)return q.sides?shareText(q,v):v/10+'/10';
-  return v%25===0?stepText(q,v):(v>=50?q.poles[1]:q.poles[0])+' ('+v+')';}
+function shareText(q,v){return v===50?'50% each':(v>50?v:100-v)+'% '+q.sides[v>50?1:0];}
+function answerText(q,v){if(v==null)return '—';if(q.fmt!=='slider')return q.options[v]!=null?q.options[v]:'—';
+  if(typeof v!=='number'||v<0||v>100)return '—';
+  return q.sides?shareText(q,v):v/10+'/10';}
 function scoreOne(q,guess,actual){if(guess==null||actual==null)return 0;if(q.fmt==='slider'){const d=Math.abs(guess-actual);return d<=15?1:d<=30?0.5:0;}return guess===actual?1:0;}
 function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]];}return a;}
 function baseUrl(){return location.origin+location.pathname;}
@@ -1147,9 +1149,11 @@ async function opponentScreen(i){
       else if(discrete.length){const q=QBYID[discrete[0]];
         highlight=`<div class="line">One to argue about: <b>${esc(q.label)}</b><br>You: <b>${esc(answerText(q,mine[discrete[0]]))}</b> · ${esc(g.name)}: <b>${esc(answerText(q,theirs[discrete[0]]))}</b></div>`;}
       else highlight=`<div class="line">Not a single real disagreement yet. Impressive.</div>`;
-      sim=`<div class="sim"><div class="pct">${pct}%</div><div class="line" style="font-size:13px;margin-top:4px">Based on the <b>${common.length}</b> questions from your duels${exact>0?`<br>Exactly the same answer on <b>${exact}</b> of them`:''}</div>${highlight}</div>`;
+      // A number never stands alone, and the card stays short: a name for the score, the
+      // score, what it rests on, and the one question worth talking about.
+      sim=`<div class="sim"><div class="simlab">${SCORE_NAME}</div><div class="pct">${pct}%</div><div class="line simbase">across the <b>${common.length}</b> questions you both answered</div>${highlight}</div>`;
     } else {
-      sim=`<div class="sim"><div class="line" style="font-size:13px;margin-top:0">Play a few more rounds together to unlock your similarity score (${common.length} of 5 questions so far).</div></div>`;
+      sim=`<div class="sim"><div class="line" style="font-size:13px;margin-top:0">Play a few more rounds together to get your ${SCORE_NAME} (${common.length} of 5 questions so far).</div></div>`;
     }
   }catch(e){}
   const rows=g.duels.map((d,idx)=>{
@@ -1528,10 +1532,11 @@ function fbHTML(q,guessV,actualV,oppN,idx,res,about){
   // the full point and is called "Close enough", with a line that says why.
   const cls=ok?'ok':part?'part':'no',ic=mark(ok?'hit':part?'half':'miss',about?44:60),verdict=ok?(sl&&!sameStep?'Close enough!':'Spot on!'):part?'So close!':'Not quite';
   const scale=sl?`<div class="scale fb"><div class="scale-poles"><span>${esc(ends(q)[0])}</span><span>${esc(ends(q)[1])}</span></div>
-      <div class="scale-line">${(ten?[0,10,20,30,40,50,60,70,80,90,100]:[0,25,50,75,100]).map(v=>`<i${ten&&v%50?' class="sm"':''} style="left:${v}%"></i>`).join('')}<span class="them" style="left:${actualV}%"></span><span class="you" style="left:${guessV}%"></span></div>
+      <div class="scale-line">${[0,10,20,30,40,50,60,70,80,90,100].map(v=>`<i${v%50?' class="sm"':''} style="left:${v}%"></i>`).join('')}<span class="them" style="left:${actualV}%"></span><span class="you" style="left:${guessV}%"></span></div>
       <div class="scale-legend"><span><b class="lt"></b>${esc(oppN)}</span><span><b class="ly"></b>You</span></div></div>`:'';
-  const noteText=!sl?'':ten?(ok&&gap===10?'One step away still gets the full point.':part?(gap===20?'Two':'Three')+' steps away counts half a point.':'')
-    :part&&guessV%25===0&&actualV%25===0?'One step away counts half a point.':'';
+  // The note about steps is only said where both answers sit on today's scale; for answers from
+  // an older slider the verdict alone is true ("Close enough", "So close").
+  const noteText=sl&&ten?(ok&&gap===10?'One step away still gets the full point.':part?(gap===20?'Two':'Three')+' steps away counts half a point.':''):'';
   const note=noteText?`<div class="fbnote">${noteText}</div>`:'';
   return `<div class="qmode guess${about?' duo':''}">${progHTML(idx,ROUND_Q,res)}
     <div class="qlabel">Guess ${esc(oppN)}</div>
@@ -2120,21 +2125,40 @@ async function duelResult(){
 async function rematch(){const {data:ex}=await sb.from('duels').select('id').or(`and(a.eq.${me.id},b.eq.${oppId}),and(a.eq.${oppId},b.eq.${me.id})`).eq('status','active').order('updated_at',{ascending:false}).limit(1);if(ex&&ex.length)return openDuel(ex[0].id);await createDuelWith({id:oppId,username:oppName},D.spicy!==false,true);}
 
 // ---------- LEADERBOARD ----------
-async function leaderboard(){
+// The name of the score that says how alike two players answer. One place, so the card on an
+// opponent's page and the ranking always call it the same.
+const SCORE_NAME='DeepMatch';
+// Two rankings on one page, switched by two tabs: how well each friend guesses my answers,
+// and how alike each friend and I answer (the same number as on that friend's page). Both
+// rest only on decided rounds, so nothing is shown that a player has not seen yet.
+let LB=null;
+async function leaderboard(tab){
   topRight();spin();
   const {data:duels}=await sb.from('duels').select('id,a,b,a_name,b_name').or(`a.eq.${me.id},b.eq.${me.id}`);
   const ids=(duels||[]).map(d=>d.id);const dById=Object.fromEntries((duels||[]).map(d=>[d.id,d]));
-  const acc={};
+  const acc={},tw={};
   if(ids.length){const {data:rsAll}=await sb.from('rounds').select('*').in('duel_id',ids);
     const perDuel={};(rsAll||[]).forEach(r=>{(perDuel[r.duel_id]=perDuel[r.duel_id]||[]).push(r);});
     Object.values(perDuel).flatMap(canonRounds).forEach(r=>{const d=dById[r.duel_id];if(!d)return;const meA=d.a===me.id,oid=meA?d.b:d.a,opName=meA?d.b_name:d.a_name;
-      const opGuess=meA?r.b_guesses:r.a_guesses,mySelf=meA?r.a_self:r.b_self;
+      const opGuess=meA?r.b_guesses:r.a_guesses,mySelf=meA?r.a_self:r.b_self,opSelf=meA?r.b_self:r.a_self;
+      if(r.a_correct!=null&&mySelf&&opSelf){const t=tw[oid]=tw[oid]||{name:opName,mine:{},theirs:{}};
+        r.question_ids.forEach((qid,i)=>{if(QBYID[qid]&&mySelf[i]!=null&&opSelf[i]!=null){t.mine[qid]=mySelf[i];t.theirs[qid]=opSelf[i];}});}
       if(!opGuess||!mySelf)return;acc[oid]=acc[oid]||{name:opName,c:0,t:0};
       r.question_ids.forEach((qid,i)=>{acc[oid].t++;acc[oid].c+=scoreOne(QBYID[qid],opGuess[i],mySelf[i]);});});}
-  const rows=Object.values(acc).map(s=>[s.name,s.t?Math.round(s.c/s.t*100):0,s.t]).filter(r=>r[2]>0).sort((a,b)=>b[1]-a[1]);
-  const body=rows.length?rows.map(([n,p],i)=>`<div class="lb-row ${i===0?'top':''}"><span class="lb-rank">#${i+1}</span><span class="lb-name">${esc(n)}</span><span class="lb-pct">${p}%</span></div>`).join(''):'<p class="sub">No one has guessed you yet. Challenge a friend!</p>';
-  screen.innerHTML=`<div class="mt center"><h2>Who knows me best</h2><p class="sub">Ranked by how well friends guess your answers.</p></div>
-    <div class="mt">${body}</div><div class="footer-btn"><button class="btn ghost" onclick="goHome()">Back</button></div>`;
+  const knows=Object.values(acc).map(s=>[s.name,s.t?Math.round(s.c/s.t*100):0,s.t]).filter(r=>r[2]>0).sort((a,b)=>b[1]-a[1]);
+  const twin=Object.values(tw).map(t=>{const q=Object.keys(t.mine);let sum=0;q.forEach(x=>{sum+=scoreOne(QBYID[x],t.mine[x],t.theirs[x]);});return [t.name,q.length?Math.round(sum/q.length*100):0,q.length];})
+    .filter(r=>r[2]>=5).sort((a,b)=>b[1]-a[1]);
+  LB={tab:tab==='twin'?'twin':'knows',knows,twin};lbRender();
+}
+function lbTab(t){if(!LB)return;LB.tab=t;lbRender();}
+function lbRender(){
+  const twin=LB.tab==='twin',rows=twin?LB.twin:LB.knows;
+  const body=rows.length?rows.map(([n,p],i)=>`<div class="lb-row ${i===0?'top':''}"><span class="lb-rank">#${i+1}</span><span class="lb-name">${esc(n)}</span><span class="lb-pct">${p}%</span></div>`).join('')
+    :`<p class="sub center">${twin?`Play a few more rounds with a friend to get your first ${SCORE_NAME}.`:'No one has guessed you yet. Challenge a friend!'}</p>`;
+  $top.textContent='';
+  screen.innerHTML=`<div class="seg mt"><button class="${twin?'':'on'}" onclick="lbTab('knows')">Knows me best</button><button class="${twin?'on':''}" onclick="lbTab('twin')">${SCORE_NAME}</button></div>
+    <p class="sub center" style="margin:10px 0 14px">${twin?'How alike you and each friend answer.':'How well each friend guesses your answers.'}</p>
+    <div>${body}</div><div class="footer-btn"><button class="btn ghost" onclick="goHome()">Back</button></div>`;
 }
 
 // ---------- shared input ----------
@@ -2206,7 +2230,7 @@ function inputHTML(q,h,mode,name,said){
   // "?" and "Continue" off), so the middle is never a default.
   // A measure ("How jealous…?") shows 0 to 10 and the line fills from the left. A question
   // with two sides (`sides`) has no "more": it shows the share of the side you lean to with
-  // that side under it ("70 %" / "passion", in the middle "50 %" / "each"), and the line
+  // that side under it ("70%" / "passion", in the middle "50%" / "each"), and the line
   // fills from the middle. While guessing, your own answer is marked under its place.
   SCALE={q,v:null,drag:false};
   const e2=ends(q);
@@ -2230,7 +2254,7 @@ function sldShow(v,p){const q=SCALE.q,n=v/10,prev=SCALE.v;SCALE.v=v;if(p==null)p
   const f=document.getElementById('sldf');
   if(q.sides){f.style.marginLeft=Math.min(50,p)+'%';f.style.width=Math.abs(p-50)+'%';}else f.style.width=p+'%';
   const num=document.getElementById('sldn'),b=num.firstElementChild,sp=num.lastElementChild;
-  if(q.sides){b.textContent=(n===5?50:n>5?n*10:100-n*10)+' %';sp.textContent=n===5?'each':q.sides[n>5?1:0];}else b.textContent=n;
+  if(q.sides){b.textContent=(n===5?50:n>5?n*10:100-n*10)+'%';sp.textContent=n===5?'each':q.sides[n>5?1:0];}else b.textContent=n;
   // A phone cannot tick in a web app, so each new place shows: the number slips in from the side it came from.
   if(prev!==v){b.style.setProperty('--dy',(prev==null||v>prev?9:-9)+'px');b.classList.remove('tick');void b.offsetWidth;b.classList.add('tick');}
   // The end you move towards stands out.
