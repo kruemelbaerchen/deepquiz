@@ -96,25 +96,45 @@
   .opt{font-family:var(--head); background:var(--card); color:var(--text); border:1.5px solid var(--line); border-radius:8px; padding:15px 16px; font-size:17px; font-weight:700; cursor:pointer; transition:.15s; text-align:left;}
   .opt:hover{box-shadow:inset 0 0 0 1px var(--line);}
   .binary{display:flex; gap:12px;} .binary .opt{flex:1; text-align:center; padding:28px 12px; font-size:19px;}
-  /* Scale questions: five fixed steps instead of a free 0-100 slider, so a guess can be
-     exactly right. The steps are stored as 0/25/50/75/100, which the scoring rule already
-     treats as "same step = 1, next step = half" (see scoreOne). */
-  .scale{margin:10px 0 0;}
+  /* Scale questions: one slider with eleven places, stored as 0/10/…/100. The scoring rule
+     (scoreOne) makes that "exact or one place off = 1, two or three off = half". A big number
+     above the slider counts along. A measure fills the line from the left; a question with two
+     sides (.two) fills it from the middle and names the side under the number. Answers from
+     the days with five steps (25, 75) stay valid and score as before. */
+  .scale{margin:6px 0 0;}
   .scale-poles{display:flex; justify-content:space-between; color:var(--muted); font-size:13px; line-height:1.3; margin-bottom:12px; gap:16px;}
   .scale-poles span{flex:1;} .scale-poles span:last-child{text-align:right;}
-  .scale-track{display:flex; justify-content:space-between; position:relative;}
-  .scale-track::before{content:''; position:absolute; left:22px; right:22px; top:50%; height:3px; margin-top:-1.5px; background:var(--text);}
-  .scale-dot{position:relative; width:44px; height:44px; border-radius:50%; border:2px solid var(--text); background:var(--card); cursor:pointer; padding:0; flex:none; transition:.12s;}
-  .scale-dot.on{background:var(--m,var(--text));}
-  .scale-you{display:flex; justify-content:space-between; margin-top:5px; height:15px;}
-  .scale-you span{width:44px; flex:none; text-align:center; white-space:nowrap; font-size:11px; font-weight:800; color:var(--blue); display:flex; justify-content:center;}
-  .scale-cap{font-family:var(--head); text-align:center; font-weight:700; font-size:18px; line-height:1.25; min-height:46px; margin-top:12px; display:flex; align-items:center; justify-content:center; color:var(--m,var(--text));}
+  .sld-num{height:96px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; margin-bottom:2px;}
+  .sld-num b{font-family:var(--head); font-weight:800; font-size:92px; line-height:.95; letter-spacing:-2px; color:var(--soft); display:block;}
+  .sld-num span{display:none;}
+  .scale.two .sld-num b{font-size:66px; line-height:1; letter-spacing:-1.5px;}
+  .scale.two .sld-num span{display:block; font-size:17px; font-weight:700; line-height:1.3; color:var(--text);}
+  .scale.on .sld-num b{color:var(--m,var(--text));}
+  .sld-num b.tick{animation:sldtick .16s ease-out;}
+  @keyframes sldtick{from{transform:translateY(var(--dy,9px)); opacity:.3;} to{transform:none; opacity:1;}}
+  .sld{position:relative; height:48px; margin:0 16px; touch-action:none; cursor:pointer; outline:none; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;}
+  .sld-line{position:absolute; left:0; right:0; top:50%; height:6px; margin-top:-3px; border-radius:3px; background:var(--track); overflow:hidden;}
+  .sld-fill{height:100%; width:0; background:var(--m,var(--text));}
+  .sld i{position:absolute; top:50%; width:2px; height:6px; margin:9px 0 0 -1px; background:var(--soft);}
+  .scale.two .sld::after{content:''; position:absolute; left:50%; top:50%; width:2px; height:20px; margin:-10px 0 0 -1px; background:var(--text); border-radius:1px;}
+  .sld-knob{position:absolute; top:50%; left:50%; width:30px; height:30px; margin:-15px 0 0 -15px; border-radius:50%; box-sizing:border-box; border:2px dashed var(--text); background:var(--card); z-index:2; transition:left .16s ease-out, background .12s;}
+  .sld.drag .sld-knob{transition:background .12s;}
+  .scale.on .sld-knob{border-style:solid; background:var(--m,var(--text));}
+  .sld:focus-visible{outline:2px solid var(--blue); outline-offset:4px; border-radius:10px;}
+  .sld-ends{display:flex; justify-content:space-between; gap:16px; margin-top:7px; font-size:14px; font-weight:600; line-height:1.3; color:var(--text);}
+  .sld-ends span{transition:opacity .12s, transform .12s; transform-origin:left center;}
+  .sld-ends span:last-child{text-align:right; transform-origin:right center;}
+  @media (prefers-reduced-motion:reduce){ .sld-num b.tick{animation:none;} .sld-knob,.sld-ends span{transition:none;} }
+  .scale-you{position:relative; margin:-4px 16px 0; height:15px;}
+  .scale-you span{position:absolute; top:0; transform:translateX(-50%); white-space:nowrap; font-size:11px; font-weight:800; color:var(--blue);}
+  .scale-cap{font-family:var(--head); text-align:center; font-weight:700; font-size:18px; line-height:1.25; min-height:24px; margin-top:10px; display:flex; align-items:center; justify-content:center; color:var(--m,var(--text));}
   .scale-cap.ask{font-family:var(--body); font-weight:500; font-size:14px; color:var(--muted);}
   /* the same scale, read-only, on the feedback screen: their answer and your guess */
   .scale.fb{margin:0 0 14px;}
   .scale.fb .scale-line{position:relative; height:34px; margin:0 17px;}
   .scale.fb .scale-line::before{content:''; position:absolute; left:0; right:0; top:50%; height:3px; margin-top:-1.5px; background:var(--text);}
   .scale.fb i{position:absolute; top:50%; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:var(--text);}
+  .scale.fb i.sm{width:3px; height:11px; margin:-5.5px 0 0 -1.5px; border-radius:2px;}
   .scale.fb .them{position:absolute; top:50%; width:34px; height:34px; margin:-17px 0 0 -17px; border-radius:50%; background:var(--them-bg); border:2px solid var(--text);}
   .scale.fb .you{position:absolute; top:50%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:var(--blue); border:2px solid var(--card);}
   .scale-legend{display:flex; justify-content:center; gap:18px; font-size:12px; color:var(--muted); margin-top:9px;}
@@ -242,19 +262,19 @@ const sb=window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const Q=[
   {id:'w1',lvl:1,fmt:'binary',label:'Messi or Ronaldo?',options:['Messi','Ronaldo'],retired:1},
-  {id:'w2',lvl:1,fmt:'binary',label:'Coffee or tea?',options:['Coffee','Tea']},
-  {id:'w3',lvl:1,fmt:'binary',label:'Beach or mountains?',options:['Beach','Mountains']},
+  {id:'w2',lvl:1,fmt:'binary',label:'Coffee or tea?',options:['Coffee','Tea'],retired:1},
+  {id:'w3',lvl:1,fmt:'binary',label:'Beach or mountains?',options:['Beach','Mountains'],retired:1},
   {id:'w4',lvl:1,fmt:'binary',label:'Texts or calls?',options:['Texts','Calls']},
-  {id:'w5',lvl:1,fmt:'slider',label:'Morning person?',poles:['Night owl','Early bird'],mid:['Mostly night owl','In between','Mostly early bird']},
-  {id:'w6',lvl:1,fmt:'slider',label:'Cat or dog person?',poles:['Full cat','Full dog'],mid:['Mostly cat','Both','Mostly dog']},
-  {id:'w7',lvl:1,fmt:'slider',label:'Planner or spontaneous?',poles:['Everything planned','Wing it'],mid:['Mostly planned','A bit of both','Mostly spontaneous']},
+  {id:'w5',lvl:1,fmt:'slider',label:'Morning person?',poles:['Night owl','Early bird'],sides:['night owl','early bird'],mid:['Mostly night owl','In between','Mostly early bird']},
+  {id:'w6',lvl:1,fmt:'slider',label:'Cat or dog person?',poles:['Full cat','Full dog'],mid:['Mostly cat','Both','Mostly dog'],retired:1},
+  {id:'w7',lvl:1,fmt:'slider',label:'Planner or spontaneous?',poles:['Everything planned','Wing it'],sides:['planned','spontaneous'],mid:['Mostly planned','A bit of both','Mostly spontaneous']},
   {id:'w8',lvl:1,fmt:'mc',label:'Your perfect Sunday?',options:['Stay in bed','Out in nature','See friends','Get things done']},
-  {id:'w9',lvl:1,fmt:'mc',label:'Go-to comfort food?',options:['Pizza / pasta','Burger / fries','Something Asian','Something sweet']},
+  {id:'w9',lvl:1,fmt:'mc',label:'Go-to comfort food?',options:['Pizza / pasta','Burger / fries','Something Asian','Something sweet'],retired:1},
   {id:'w10',lvl:1,fmt:'mc',label:'Guilty-pleasure way to waste time?',options:['Social media','Series','Gaming','Online shopping']},
   {id:'p1',lvl:2,fmt:'mc',label:'What gets you irritated fastest?',options:['Lateness','Dishonesty','Being told what to do','Being ignored']},
-  {id:'p2',lvl:2,fmt:'slider',label:'Optimist or pessimist?',poles:['It’ll work out','Expect the worst'],mid:['Mostly hopeful','Depends on the day','Mostly cautious']},
+  {id:'p2',lvl:2,fmt:'slider',label:'Optimist or pessimist?',poles:['It’ll work out','Expect the worst'],sides:['optimist','pessimist'],mid:['Mostly hopeful','Depends on the day','Mostly cautious']},
   {id:'p3',lvl:2,fmt:'slider',label:'How much do you care what others think?',poles:['Not at all','A lot'],mid:['A little','Somewhat','Quite a bit']},
-  {id:'p4',lvl:2,fmt:'slider',label:'Head or heart?',poles:['All heart','All head'],mid:['Mostly heart','Both equally','Mostly head']},
+  {id:'p4',lvl:2,fmt:'slider',label:'Head or heart?',poles:['All heart','All head'],sides:['heart','head'],mid:['Mostly heart','Both equally','Mostly head']},
   {id:'p5',lvl:2,fmt:'slider',label:'How hard is it to apologize first?',poles:['Effortless','Almost impossible'],mid:['Fairly easy','Takes a moment','Pretty hard']},
   {id:'p6',lvl:2,fmt:'binary',label:'A beautiful lie or a hard truth?',options:['Beautiful lie','Hard truth']},
   {id:'p7',lvl:2,fmt:'binary',label:'Feared or loved?',options:['Feared','Loved'],retired:1},
@@ -263,11 +283,11 @@ const Q=[
   {id:'p10',lvl:2,fmt:'slider',label:'How much of a rule-follower are you?',poles:['Rules bend','Rules are rules'],mid:['Mostly flexible','Depends on the rule','Mostly by the book']},
   {id:'d1',lvl:3,fmt:'mc',label:'Your deepest fear?',options:['Not being enough','Ending up alone','Being forgotten','Missing my life']},
   {id:'d2',lvl:3,fmt:'slider',label:'How at peace are you with your past?',poles:['Lots unresolved','Fully at peace'],mid:['Some things unresolved','Getting there','Mostly at peace']},
-  {id:'d3',lvl:3,fmt:'slider',label:'What’s worse for you?',poles:['Being left','Feeling trapped'],mid:['Mostly being left','Both equally','Mostly feeling trapped']},
+  {id:'d3',lvl:3,fmt:'slider',label:'What’s worse for you?',poles:['Being left','Feeling trapped'],sides:['being left','feeling trapped'],mid:['Mostly being left','Both equally','Mostly feeling trapped']},
   {id:'d4',lvl:3,fmt:'slider',label:'How much does death scare you?',poles:['Not at all','A lot'],mid:['A little','Somewhat','Quite a bit']},
   {id:'d5',lvl:3,fmt:'mc',label:'What would you most regret NOT doing?',options:['Telling someone the truth','Taking a risk','Saying no more often','More time with someone'],retired:1},
   {id:'d6',lvl:3,fmt:'slider',label:'How seen do you feel by the people around you?',poles:['Barely','Completely'],mid:['A little','Partly','Mostly']},
-  {id:'d7',lvl:3,fmt:'slider',label:'Do you believe you deserve love, just as you are?',poles:['I must earn it','Unconditionally'],mid:['Mostly have to earn it','Some days yes, some no','Mostly yes']},
+  {id:'d7',lvl:3,fmt:'slider',label:'How much do you believe you deserve love, just as you are?',poles:['I must earn it','Unconditionally'],mid:['Mostly have to earn it','Some days yes, some no','Mostly yes']},
   {id:'d8',lvl:3,fmt:'mc',label:'What drives you at the core?',options:['Recognition','Freedom','Security','Leaving a mark']},
   {id:'d9',lvl:3,fmt:'slider',label:'How easily do you cry?',poles:['Almost never','Very easily'],mid:['Rarely','Sometimes','Fairly easily']},
   {id:'d10',lvl:3,fmt:'mc',label:'One year left to live. What changes first?',options:['My job','A relationship','My courage','Nothing, I live right']},
@@ -277,12 +297,12 @@ const Q=[
   {id:'s4',lvl:4,fmt:'slider',label:'How much do you separate sex from feelings?',poles:['Inseparable','Totally separate'],mid:['Closely linked','Depends on the person','Mostly separate']},
   {id:'s5',lvl:4,fmt:'mc',label:'Biggest turn-on?',options:['Confidence','Humor','Physical closeness','Words / tension'],retired:1},
   {id:'s6',lvl:4,fmt:'slider',label:'How central is sex in a relationship for you?',poles:['Side thing','Absolutely central'],mid:['Nice to have','Important','Very important']},
-  {id:'s7',lvl:4,fmt:'slider',label:'Romance or passion?',poles:['Pure romance','Pure passion'],mid:['Mostly romance','Both equally','Mostly passion']},
-  {id:'s8',lvl:4,fmt:'slider',label:'Who makes the first move?',poles:['I always wait','I always start'],mid:['I usually wait','Half and half','I usually start']},
+  {id:'s7',lvl:4,fmt:'slider',label:'Romance or passion?',poles:['Pure romance','Pure passion'],sides:['romance','passion'],mid:['Mostly romance','Both equally','Mostly passion']},
+  {id:'s8',lvl:4,fmt:'slider',label:'Who makes the first move?',poles:['I always wait','I always start'],sides:['I wait','I start'],mid:['I usually wait','Half and half','I usually start']},
   {id:'s9',lvl:4,fmt:'slider',label:'How openly do you talk about what you want in bed?',poles:['Not at all','Totally open'],mid:['Only a little','Somewhat open','Pretty open']},
   {id:'s10',lvl:4,fmt:'mc',label:'What gets you going more?',options:['Being seduced','Doing the seducing','Both, taking turns','The tension before'],retired:1},
   {id:'w11',lvl:1,fmt:'binary',label:'Sweet or savory?',options:['Sweet','Savory'],retired:1},
-  {id:'w12',lvl:1,fmt:'binary',label:'Window or aisle seat?',options:['Window','Aisle']},
+  {id:'w12',lvl:1,fmt:'binary',label:'Window or aisle seat?',options:['Window','Aisle'],retired:1},
   {id:'w13',lvl:1,fmt:'slider',label:'How competitive are you?',poles:['Just for fun','Must win'],mid:['Mostly for fun','I like to win','I really want to win']},
   // retired: never drawn again, but kept here so rounds that already contain it still render.
   // Once no active duel references it any more, this line can simply be deleted.
@@ -292,75 +312,75 @@ const Q=[
   {id:'p13',lvl:2,fmt:'binary',label:'Lead or follow?',options:['Lead','Follow']},
   {id:'p14',lvl:2,fmt:'mc',label:'What do you secretly judge people for?',options:['Bad manners','Being fake','Laziness','Cruelty']},
   {id:'d11',lvl:3,fmt:'mc',label:'When you’re hurt, you…',options:['Go quiet','Lash out','Pretend it’s fine','Talk it out']},
-  {id:'d12',lvl:3,fmt:'slider',label:'Do you live in the moment or for the future?',poles:['All now','All later'],mid:['Mostly now','Both','Mostly later']},
-  {id:'d13',lvl:3,fmt:'slider',label:'Is the person others see the real you?',poles:['A mask','Fully me'],mid:['Mostly a mask','Partly me','Mostly me']},
+  {id:'d12',lvl:3,fmt:'slider',label:'Do you live in the moment or for the future?',poles:['All now','All later'],sides:['the moment','the future'],mid:['Mostly now','Both','Mostly later']},
+  {id:'d13',lvl:3,fmt:'slider',label:'How much of the real you do others see?',poles:['A mask','Fully me'],mid:['Mostly a mask','Partly me','Mostly me']},
   {id:'d14',lvl:3,fmt:'mc',label:'At 80, what would you be proudest of?',options:['A family','Something I built','Living free','Helping others']},
   {id:'s11',lvl:4,fmt:'binary',label:'Slow burn or right away?',options:['Slow burn','Right away']},
   {id:'s12',lvl:4,fmt:'slider',label:'How jealous are you?',poles:['Never','Very'],mid:['Hardly','Somewhat','Quite']},
   {id:'s13',lvl:4,fmt:'mc',label:'Most attractive trait in someone?',options:['Confidence','Kindness','Mystery','Ambition']},
   {id:'s14',lvl:4,fmt:'slider',label:'How into PDA are you?',poles:['Keep it private','Bring it on'],mid:['Mostly private','A little is fine','I like it']},
   // ---- expansion pack: warmup ----
-  {id:'w15',lvl:1,fmt:'binary',label:'Pineapple on pizza?',options:['Absolutely','That’s a crime']},
-  {id:'w16',lvl:1,fmt:'binary',label:'Summer or winter?',options:['Summer','Winter']},
-  {id:'w17',lvl:1,fmt:'binary',label:'The book or the movie?',options:['Book','Movie']},
-  {id:'w18',lvl:1,fmt:'binary',label:'City or countryside?',options:['City','Countryside']},
-  {id:'w19',lvl:1,fmt:'binary',label:'Shower: morning or evening?',options:['Morning','Evening']},
-  {id:'w20',lvl:1,fmt:'binary',label:'Cash or card?',options:['Cash','Card']},
-  {id:'w21',lvl:1,fmt:'binary',label:'Dark mode or light mode?',options:['Dark mode','Light mode']},
-  {id:'w22',lvl:1,fmt:'binary',label:'Camping or hotel?',options:['Camping','Hotel']},
-  {id:'w23',lvl:1,fmt:'binary',label:'Phone: loud or always on silent?',options:['Loud','Always silent']},
-  {id:'w24',lvl:1,fmt:'binary',label:'Breakfast: essential or skippable?',options:['Essential','Skippable']},
-  {id:'w25',lvl:1,fmt:'binary',label:'Sneakers or nice shoes?',options:['Sneakers','Nice shoes']},
-  {id:'w26',lvl:1,fmt:'binary',label:'Popcorn: salty or sweet?',options:['Salty','Sweet']},
+  {id:'w15',lvl:1,fmt:'binary',label:'Pineapple on pizza?',options:['Absolutely','That’s a crime'],retired:1},
+  {id:'w16',lvl:1,fmt:'binary',label:'Summer or winter?',options:['Summer','Winter'],retired:1},
+  {id:'w17',lvl:1,fmt:'binary',label:'The book or the movie?',options:['Book','Movie'],retired:1},
+  {id:'w18',lvl:1,fmt:'binary',label:'City or countryside?',options:['City','Countryside'],retired:1},
+  {id:'w19',lvl:1,fmt:'binary',label:'Shower: morning or evening?',options:['Morning','Evening'],retired:1},
+  {id:'w20',lvl:1,fmt:'binary',label:'Cash or card?',options:['Cash','Card'],retired:1},
+  {id:'w21',lvl:1,fmt:'binary',label:'Dark mode or light mode?',options:['Dark mode','Light mode'],retired:1},
+  {id:'w22',lvl:1,fmt:'binary',label:'Camping or hotel?',options:['Camping','Hotel'],retired:1},
+  {id:'w23',lvl:1,fmt:'binary',label:'Phone: loud or always on silent?',options:['Loud','Always silent'],retired:1},
+  {id:'w24',lvl:1,fmt:'binary',label:'Breakfast: essential or skippable?',options:['Essential','Skippable'],retired:1},
+  {id:'w25',lvl:1,fmt:'binary',label:'Sneakers or nice shoes?',options:['Sneakers','Nice shoes'],retired:1},
+  {id:'w26',lvl:1,fmt:'binary',label:'Popcorn: salty or sweet?',options:['Salty','Sweet'],retired:1},
   {id:'w27',lvl:1,fmt:'binary',label:'Laundry: folded right away or the chair?',options:['Folded right away','The chair']},
   {id:'w28',lvl:1,fmt:'binary',label:'Roller coasters?',options:['Love them','Hard pass']},
   {id:'w29',lvl:1,fmt:'binary',label:'Karaoke?',options:['Give me the mic','Never ever']},
-  {id:'w30',lvl:1,fmt:'binary',label:'Cook at home or order in?',options:['Cook','Order']},
+  {id:'w30',lvl:1,fmt:'binary',label:'Cook at home or order in?',options:['Cook','Order'],retired:1},
   {id:'w31',lvl:1,fmt:'binary',label:'Airport: very early or last call?',options:['Very early','Last call']},
-  {id:'w32',lvl:1,fmt:'binary',label:'Socks in bed?',options:['Yes','Never']},
-  {id:'w33',lvl:1,fmt:'binary',label:'iPhone or Android?',options:['iPhone','Android']},
+  {id:'w32',lvl:1,fmt:'binary',label:'Socks in bed?',options:['Yes','Never'],retired:1},
+  {id:'w33',lvl:1,fmt:'binary',label:'iPhone or Android?',options:['iPhone','Android'],retired:1},
   {id:'w34',lvl:1,fmt:'binary',label:'New Year’s Eve: big party or quiet night?',options:['Big party','Quiet night']},
   {id:'w35',lvl:1,fmt:'mc',label:'Pick a superpower:',options:['Fly','Invisibility','Read minds','Time travel']},
-  {id:'w36',lvl:1,fmt:'mc',label:'Your ideal vacation?',options:['Beach & do nothing','City & culture','Hiking & nature','Road trip & chaos']},
-  {id:'w37',lvl:1,fmt:'mc',label:'How do you watch a new series?',options:['Binge it in one weekend','A few episodes a night','Slowly, over months','I never finish shows']},
+  {id:'w36',lvl:1,fmt:'mc',label:'Your ideal vacation?',options:['Beach & do nothing','City & culture','Hiking & nature','Road trip & chaos'],retired:1},
+  {id:'w37',lvl:1,fmt:'mc',label:'How do you watch a new series?',options:['Binge it in one weekend','A few episodes a night','Slowly, over months','I never finish shows'],retired:1},
   {id:'w38',lvl:1,fmt:'mc',label:'What actually makes you late?',options:['Nothing, I’m early','One more thing at home','Underestimating the way','Honestly? My bed']},
-  {id:'w39',lvl:1,fmt:'mc',label:'Your karaoke song would be…',options:['A cheesy ballad','A 2000s hit','Rap, full lyrics','I’d fake a sore throat']},
+  {id:'w39',lvl:1,fmt:'mc',label:'Your karaoke song would be…',options:['A cheesy ballad','A 2000s hit','Rap, full lyrics','I’d fake a sore throat'],retired:1},
   {id:'w40',lvl:1,fmt:'mc',label:'On a road trip you’re…',options:['The driver','The DJ','The snack manager','Asleep in the back']},
   {id:'w41',lvl:1,fmt:'mc',label:'Your fridge mostly contains…',options:['Actual groceries','Leftovers & takeout','Condiments and hope','Drinks, mainly']},
-  {id:'w42',lvl:1,fmt:'mc',label:'Pick a breakfast:',options:['Sweet: pancakes & co.','Savory: eggs & bread','Just coffee','Whatever’s there']},
-  {id:'w43',lvl:1,fmt:'mc',label:'Your dream pet, honestly?',options:['Dog','Cat','Something exotic','No pets, ever']},
+  {id:'w42',lvl:1,fmt:'mc',label:'Pick a breakfast:',options:['Sweet: pancakes & co.','Savory: eggs & bread','Just coffee','Whatever’s there'],retired:1},
+  {id:'w43',lvl:1,fmt:'mc',label:'Your dream pet, honestly?',options:['Dog','Cat','Something exotic','No pets, ever'],retired:1},
   {id:'w44',lvl:1,fmt:'mc',label:'At a buffet you…',options:['Scout everything first','Pile plate #1 sky-high','Stick to what I know','Dessert first, no shame']},
-  {id:'w45',lvl:1,fmt:'mc',label:'Your music era?',options:['80s or older','90s','2000s','Whatever’s new']},
+  {id:'w45',lvl:1,fmt:'mc',label:'Your music era?',options:['80s or older','90s','2000s','Whatever’s new'],retired:1},
   {id:'w46',lvl:1,fmt:'mc',label:'Lost in a new city, you…',options:['Open Maps instantly','Ask a stranger','Wander until it works out','Panic quietly']},
   {id:'w47',lvl:1,fmt:'mc',label:'Your phone battery is usually…',options:['Above 80%','Comfortable middle','Below 20%','On 1% and thriving']},
-  {id:'w48',lvl:1,fmt:'mc',label:'Your camera roll is mostly…',options:['Food','Screenshots','People and selfies','Something random']},
-  {id:'w49',lvl:1,fmt:'mc',label:'Your go-to small talk topic?',options:['Food','Travel','Gossip','The weather, honestly']},
-  {id:'w50',lvl:1,fmt:'mc',label:'Your comfort rewatch?',options:['A sitcom I know by heart','A childhood classic','Something epic','I don’t rewatch']},
+  {id:'w48',lvl:1,fmt:'mc',label:'Your camera roll is mostly…',options:['Food','Screenshots','People and selfies','Something random'],retired:1},
+  {id:'w49',lvl:1,fmt:'mc',label:'Your go-to small talk topic?',options:['Food','Travel','Gossip','The weather, honestly'],retired:1},
+  {id:'w50',lvl:1,fmt:'mc',label:'Your comfort rewatch?',options:['A sitcom I know by heart','A childhood classic','Something epic','I don’t rewatch'],retired:1},
   {id:'w51',lvl:1,fmt:'mc',label:'Your alarm situation?',options:['One alarm, up instantly','Three alarms minimum','Snooze marathon','No alarm, I just wake up']},
   {id:'w52',lvl:1,fmt:'mc',label:'In group photos you’re…',options:['Posing properly','Making a face','Blinking','Taking the photo']},
   {id:'w53',lvl:1,fmt:'mc',label:'Supermarket style?',options:['List, in and out','Wander every aisle','Snacks yes, essentials forgotten','I order online']},
   {id:'w54',lvl:1,fmt:'mc',label:'Your party dance move?',options:['Actually dancing','The safe side-step','Air instruments','Holding drinks & judging']},
   {id:'w55',lvl:1,fmt:'mc',label:'A rainy Sunday is…',options:['Perfect, cozy mode','My plans, ruined','Movie marathon time','I’ll still go out'],retired:1},
   {id:'w56',lvl:1,fmt:'slider',label:'How tidy is your place, usually?',poles:['Chaos','Spotless'],mid:['Messy','Lived-in','Pretty tidy']},
-  {id:'w57',lvl:1,fmt:'slider',label:'How spicy do you like your food?',poles:['Mild','Fire'],mid:['A little kick','Medium','Hot']},
-  {id:'w58',lvl:1,fmt:'slider',label:'Your sense of direction?',poles:['Hopeless','Human GPS'],mid:['Pretty bad','Okay','Pretty good']},
+  {id:'w57',lvl:1,fmt:'slider',label:'How spicy do you like your food?',poles:['Mild','Fire'],mid:['A little kick','Medium','Hot'],retired:1},
+  {id:'w58',lvl:1,fmt:'slider',label:'How good is your sense of direction?',poles:['Hopeless','Human GPS'],mid:['Pretty bad','Okay','Pretty good']},
   {id:'w59',lvl:1,fmt:'slider',label:'How glued are you to your phone?',poles:['Barely use it','It’s part of my hand'],mid:['Now and then','A fair bit','Most of the day']},
-  {id:'w60',lvl:1,fmt:'slider',label:'Sweet tooth level?',poles:['Could skip dessert','Dessert is the point'],mid:['Sometimes tempted','I like dessert','I rarely say no']},
-  {id:'w61',lvl:1,fmt:'slider',label:'Stuck in a slow queue, you’re…',poles:['Zen','Internally screaming'],mid:['Mostly calm','Slightly annoyed','Getting restless']},
-  {id:'w62',lvl:1,fmt:'slider',label:'How adventurous are you with food?',poles:['Order the usual','I’ll try anything'],mid:['Mostly the usual','Sometimes something new','Usually something new']},
+  {id:'w60',lvl:1,fmt:'slider',label:'Sweet tooth level?',poles:['Could skip dessert','Dessert is the point'],mid:['Sometimes tempted','I like dessert','I rarely say no'],retired:1},
+  {id:'w61',lvl:1,fmt:'slider',label:'How annoyed do you get in a slow queue?',poles:['Zen','Internally screaming'],mid:['Mostly calm','Slightly annoyed','Getting restless']},
+  {id:'w62',lvl:1,fmt:'slider',label:'How adventurous are you with food?',poles:['Order the usual','I’ll try anything'],mid:['Mostly the usual','Sometimes something new','Usually something new'],retired:1},
   {id:'w63',lvl:1,fmt:'slider',label:'How punctual are you, really?',poles:['Always late','Painfully early'],mid:['Often late','On time','A bit early']},
-  {id:'w64',lvl:1,fmt:'slider',label:'Packing for a trip?',poles:['Night-before chaos','Packed days ahead'],mid:['Night before, but calm','The day before','Well in advance']},
+  {id:'w64',lvl:1,fmt:'slider',label:'How early do you pack for a trip?',poles:['Night-before chaos','Packed days ahead'],mid:['Night before, but calm','The day before','Well in advance']},
   {id:'w65',lvl:1,fmt:'slider',label:'How superstitious are you?',poles:['Not at all','Knock on wood'],mid:['Barely','A little','Fairly']},
   {id:'w66',lvl:1,fmt:'slider',label:'How good are you with names?',poles:['Forgot yours already','Never forget one'],mid:['Pretty bad','Hit and miss','Pretty good']},
-  {id:'w67',lvl:1,fmt:'slider',label:'Singing in the shower or car?',poles:['Never','Full concerts'],mid:['Rarely','Sometimes','Often']},
+  {id:'w67',lvl:1,fmt:'slider',label:'How much do you sing in the shower or car?',poles:['Never','Full concerts'],mid:['Rarely','Sometimes','Often']},
   {id:'w68',lvl:1,fmt:'slider',label:'How long could you go without your phone?',poles:['Minutes','Days'],mid:['An hour or two','Half a day','A full day'],retired:1},
-  {id:'w69',lvl:1,fmt:'slider',label:'Keep or throw away?',poles:['Throw everything out','Keep everything'],mid:['Throw most out','Half and half','Keep most']},
+  {id:'w69',lvl:1,fmt:'slider',label:'Keep or throw away?',poles:['Throw everything out','Keep everything'],sides:['throw away','keep'],mid:['Throw most out','Half and half','Keep most']},
   {id:'w70',lvl:1,fmt:'slider',label:'Your energy at 8 a.m.?',poles:['Zombie','Sunshine'],mid:['Barely awake','Functional','Fairly fresh'],retired:1},
-  {id:'w71',lvl:1,fmt:'slider',label:'Talking to strangers?',poles:['Avoid it','Instant friends'],mid:['Only if I must','It’s fine','I enjoy it']},
-  {id:'w72',lvl:1,fmt:'slider',label:'Caffeine level?',poles:['None at all','Basically an IV drip'],mid:['One cup a day','Two or three cups','Lots']},
+  {id:'w71',lvl:1,fmt:'slider',label:'How much do you like talking to strangers?',poles:['Avoid it','Instant friends'],mid:['Only if I must','It’s fine','I enjoy it']},
+  {id:'w72',lvl:1,fmt:'slider',label:'Caffeine level?',poles:['None at all','Basically an IV drip'],mid:['One cup a day','Two or three cups','Lots'],retired:1},
   {id:'w73',lvl:1,fmt:'slider',label:'How fast do you reply to messages?',poles:['Days later','Instantly'],mid:['The next day','Within hours','Pretty quickly']},
   {id:'w74',lvl:1,fmt:'slider',label:'How often do you cancel plans last minute?',poles:['Never','It’s a lifestyle'],mid:['Rarely','Sometimes','Often']},
-  {id:'w75',lvl:1,fmt:'slider',label:'How do you handle being hungry?',poles:['Totally fine','Hangry monster'],mid:['Mostly fine','A bit grumpy','Pretty grumpy']},
+  {id:'w75',lvl:1,fmt:'slider',label:'How grumpy do you get when you’re hungry?',poles:['Totally fine','Hangry monster'],mid:['Mostly fine','A bit grumpy','Pretty grumpy']},
   {id:'w76',lvl:1,fmt:'slider',label:'How into fitness are you?',poles:['Allergic to gyms','Live at the gym'],mid:['Rarely move','Now and then','Regularly']},
   // ---- expansion pack: personal ----
   {id:'p15',lvl:2,fmt:'binary',label:'Plans get cancelled. How do you feel?',options:['Secretly relieved','Genuinely bummed']},
@@ -404,17 +424,17 @@ const Q=[
   {id:'p53',lvl:2,fmt:'mc',label:'A friend vents to you. You…',options:['Go fix-it mode','Just listen','Match their outrage','Distract them']},
   {id:'p54',lvl:2,fmt:'mc',label:'Hardest thing for you to say?',options:['“I’m sorry”','“I need help”','“No”','“I love you”']},
   {id:'p55',lvl:2,fmt:'mc',label:'You’re most productive…',options:['Early morning','Late at night','Under deadline panic','In random bursts']},
-  {id:'p56',lvl:2,fmt:'slider',label:'Introvert or extrovert?',poles:['Full introvert','Full extrovert'],mid:['Mostly introvert','A mix','Mostly extrovert']},
+  {id:'p56',lvl:2,fmt:'slider',label:'Introvert or extrovert?',poles:['Full introvert','Full extrovert'],sides:['introvert','extrovert'],mid:['Mostly introvert','A mix','Mostly extrovert']},
   {id:'p57',lvl:2,fmt:'slider',label:'How stubborn are you?',poles:['Pushover','Mule'],mid:['Easygoing','Depends on the topic','Pretty stubborn']},
   {id:'p58',lvl:2,fmt:'slider',label:'How long do you hold grudges?',poles:['Forgotten by dinner','Lifetime archive'],mid:['A few days','A few weeks','For years']},
-  {id:'p59',lvl:2,fmt:'slider',label:'Spender or saver?',poles:['Money flies','Every cent counts'],mid:['Mostly spender','Balanced','Mostly saver']},
+  {id:'p59',lvl:2,fmt:'slider',label:'Spender or saver?',poles:['Money flies','Every cent counts'],sides:['spender','saver'],mid:['Mostly spender','Balanced','Mostly saver']},
   {id:'p60',lvl:2,fmt:'slider',label:'How ambitious are you?',poles:['Comfort first','World domination'],mid:['Easygoing','Motivated','Very driven']},
   {id:'p61',lvl:2,fmt:'slider',label:'How well do you take criticism?',poles:['It wrecks me','Bring it on'],mid:['It stings','I can take it','I take it well']},
-  {id:'p62',lvl:2,fmt:'slider',label:'People-pleaser level?',poles:['Not my problem','Can’t say no'],mid:['Low','Medium','High']},
+  {id:'p62',lvl:2,fmt:'slider',label:'How much of a people-pleaser are you?',poles:['Not my problem','Can’t say no'],mid:['Low','Medium','High']},
   {id:'p63',lvl:2,fmt:'slider',label:'How decisive are you?',poles:['The menu takes me 20 minutes','Instant'],mid:['Pretty slow','It depends','Pretty quick']},
-  {id:'p64',lvl:2,fmt:'slider',label:'Routine or change?',poles:['Same day forever, please','Constant change'],mid:['I like routine','A mix','I like change']},
-  {id:'p65',lvl:2,fmt:'slider',label:'Apologizing when it’s NOT your fault?',poles:['Never','Constantly'],mid:['Rarely','Sometimes','Often']},
-  {id:'p66',lvl:2,fmt:'slider',label:'FOMO level?',poles:['Happy to miss out','Can’t miss anything'],mid:['Rarely bothers me','Sometimes','Often']},
+  {id:'p64',lvl:2,fmt:'slider',label:'Routine or change?',poles:['Same day forever, please','Constant change'],sides:['routine','change'],mid:['I like routine','A mix','I like change']},
+  {id:'p65',lvl:2,fmt:'slider',label:'How often do you apologize when it’s NOT your fault?',poles:['Never','Constantly'],mid:['Rarely','Sometimes','Often']},
+  {id:'p66',lvl:2,fmt:'slider',label:'How much FOMO do you get?',poles:['Happy to miss out','Can’t miss anything'],mid:['Rarely bothers me','Sometimes','Often']},
   {id:'p67',lvl:2,fmt:'slider',label:'How private are you?',poles:['Open book','Vault'],mid:['Fairly open','Selective','Fairly private']},
   {id:'p68',lvl:2,fmt:'slider',label:'How easily embarrassed are you?',poles:['Shameless','Dying inside daily'],mid:['Rarely','Sometimes','Easily']},
   {id:'p69',lvl:2,fmt:'slider',label:'How nostalgic are you?',poles:['Never look back','Live in the past'],mid:['A little','Somewhat','Very']},
@@ -468,7 +488,7 @@ const Q=[
   {id:'d54',lvl:3,fmt:'mc',label:'Love mostly feels like…',options:['Safety','Excitement','Effort','A risk']},
   {id:'d55',lvl:3,fmt:'slider',label:'How lonely do you get, honestly?',poles:['Rarely','More than people think'],mid:['Now and then','Sometimes','Often']},
   {id:'d56',lvl:3,fmt:'slider',label:'How afraid are you of failing?',poles:['Not much','It paralyzes me'],mid:['Somewhat','Quite a bit','A lot']},
-  {id:'d57',lvl:3,fmt:'slider',label:'Do you like who you’re becoming?',poles:['Not really','Completely'],mid:['A little','Partly','Mostly']},
+  {id:'d57',lvl:3,fmt:'slider',label:'How much do you like who you’re becoming?',poles:['Not really','Completely'],mid:['A little','Partly','Mostly']},
   {id:'d58',lvl:3,fmt:'slider',label:'Do you feel “enough” as you are?',poles:['Rarely','Deeply'],mid:['Sometimes','About half the time','Mostly'],retired:1},
   {id:'d59',lvl:3,fmt:'slider',label:'How heavy does your past feel?',poles:['Like a feather','Like an anchor'],mid:['Fairly light','Noticeable','Fairly heavy'],retired:1},
   {id:'d60',lvl:3,fmt:'slider',label:'How easily do you let people in?',poles:['Walls up','Door’s wide open'],mid:['Slowly','It depends','Fairly easily']},
@@ -477,15 +497,15 @@ const Q=[
   {id:'d63',lvl:3,fmt:'slider',label:'How often do you pretend to be okay?',poles:['Almost never','Almost daily'],mid:['Rarely','Sometimes','Often']},
   {id:'d64',lvl:3,fmt:'slider',label:'How understood do you feel by your family?',poles:['Not at all','Completely'],mid:['A little','Partly','Mostly']},
   {id:'d65',lvl:3,fmt:'slider',label:'How much does regret weigh on you?',poles:['I travel light','I carry a lot'],mid:['I carry a little','I carry some','I carry quite a bit']},
-  {id:'d66',lvl:3,fmt:'slider',label:'Do you believe in something bigger?',poles:['Pure coincidence','Deeply spiritual'],mid:['Probably not','Maybe','Probably yes']},
+  {id:'d66',lvl:3,fmt:'slider',label:'How much do you believe in something bigger?',poles:['Pure coincidence','Deeply spiritual'],mid:['Probably not','Maybe','Probably yes']},
   {id:'d67',lvl:3,fmt:'slider',label:'How afraid are you of commitment?',poles:['Not at all','Very'],mid:['A little','Somewhat','Quite']},
   {id:'d68',lvl:3,fmt:'slider',label:'How much have you changed in five years?',poles:['Same person','Unrecognizable'],mid:['A little','Noticeably','A lot']},
   {id:'d69',lvl:3,fmt:'slider',label:'How close have you come to burning out?',poles:['Never close','I’ve been there'],mid:['Not very close','A few warning signs','Very close']},
-  {id:'d70',lvl:3,fmt:'slider',label:'How quickly do you forgive yourself?',poles:['Instantly','Almost never'],mid:['Fairly easily','It takes time','Rarely']},
-  {id:'d71',lvl:3,fmt:'slider',label:'Afraid of being a burden?',poles:['Never think about it','Constantly'],mid:['Rarely','Sometimes','Often']},
-  {id:'d72',lvl:3,fmt:'slider',label:'Silence with another person is…',poles:['Something to fill','Something to enjoy'],mid:['Mostly awkward','Depends on the person','Mostly nice']},
-  {id:'d73',lvl:3,fmt:'slider',label:'Your life so far: chosen or happened to you?',poles:['It happened to me','I chose it'],mid:['Mostly happened','Half and half','Mostly chosen']},
-  {id:'d74',lvl:3,fmt:'slider',label:'When you think of your future, you feel…',poles:['Anxious','Excited'],mid:['Mostly anxious','Both','Mostly excited']},
+  {id:'d70',lvl:3,fmt:'slider',label:'How hard is it to forgive yourself?',poles:['Instantly','Almost never'],mid:['Fairly easily','It takes time','Rarely']},
+  {id:'d71',lvl:3,fmt:'slider',label:'How afraid are you of being a burden?',poles:['Never think about it','Constantly'],mid:['Rarely','Sometimes','Often']},
+  {id:'d72',lvl:3,fmt:'slider',label:'Silence with another person is…',poles:['Something to fill','Something to enjoy'],sides:['awkward','nice'],mid:['Mostly awkward','Depends on the person','Mostly nice']},
+  {id:'d73',lvl:3,fmt:'slider',label:'Your life so far: chosen or happened to you?',poles:['It happened to me','I chose it'],sides:['happened','chosen'],mid:['Mostly happened','Half and half','Mostly chosen']},
+  {id:'d74',lvl:3,fmt:'slider',label:'When you think of your future, you feel…',poles:['Anxious','Excited'],sides:['anxious','excited'],mid:['Mostly anxious','Both','Mostly excited']},
   {id:'d75',lvl:3,fmt:'slider',label:'How much do you fear being forgotten?',poles:['Not at all','Deeply'],mid:['A little','Somewhat','A lot']},
   {id:'d76',lvl:3,fmt:'slider',label:'If you restarted life, how much would you change?',poles:['Nothing','Everything'],mid:['A few things','About half','Most things']},
   // ---- expansion pack: spicy ----
@@ -530,52 +550,52 @@ const Q=[
   {id:'s53',lvl:4,fmt:'mc',label:'Underwear philosophy?',options:['Matching sets matter','Comfort only','Depends on tonight’s plans','Chaos drawer']},
   {id:'s54',lvl:4,fmt:'mc',label:'Dressing to seduce, you’d wear…',options:['Confidence, nothing special','All black','Something unbuttoned','Their shirt']},
   {id:'s55',lvl:4,fmt:'mc',label:'The hottest compliment?',options:['“You’re beautiful”','“You have no idea what you do to me”','“You’re mine tonight”','Silence, just the look']},
-  {id:'s56',lvl:4,fmt:'slider',label:'Your sex drive lately?',poles:['Hibernating','Insatiable'],mid:['Low','Average','High']},
+  {id:'s56',lvl:4,fmt:'slider',label:'How high is your sex drive lately?',poles:['Hibernating','Insatiable'],mid:['Low','Average','High']},
   {id:'s57',lvl:4,fmt:'slider',label:'How loud are you in bed?',poles:['Silent','The neighbors know'],mid:['Quiet','Moderate','Loud']},
   {id:'s58',lvl:4,fmt:'slider',label:'Your fantasies: how far from vanilla?',poles:['Pretty vanilla','Deep end'],mid:['A little spice','Somewhere in the middle','Pretty far out']},
   {id:'s59',lvl:4,fmt:'slider',label:'How fast do you catch feelings after sex?',poles:['Never happens','Instantly'],mid:['Hardly ever','After a while','Quickly']},
-  {id:'s60',lvl:4,fmt:'slider',label:'Naked confidence?',poles:['Lights off, please','Full confidence'],mid:['Dim lights','Mostly comfortable','Confident']},
-  {id:'s61',lvl:4,fmt:'slider',label:'Kissing during sex?',poles:['Optional','Essential'],mid:['Nice to have','Important','Very important']},
+  {id:'s60',lvl:4,fmt:'slider',label:'How confident are you naked?',poles:['Lights off, please','Full confidence'],mid:['Dim lights','Mostly comfortable','Confident']},
+  {id:'s61',lvl:4,fmt:'slider',label:'How important is kissing during sex?',poles:['Optional','Essential'],mid:['Nice to have','Important','Very important']},
   {id:'s62',lvl:4,fmt:'slider',label:'Right after: cuddles or space?',poles:['Give me space','Wrap around me'],mid:['A bit of space','A short cuddle','Lots of cuddling'],retired:1},
   {id:'s63',lvl:4,fmt:'slider',label:'How often do you think about sex?',poles:['Rarely','Constantly'],mid:['Sometimes','Regularly','Often']},
   {id:'s64',lvl:4,fmt:'slider',label:'Teasing: how much can you take?',poles:['Get to the point','Tease me forever'],mid:['A little','A fair amount','A lot']},
   {id:'s65',lvl:4,fmt:'slider',label:'Flirting in public with a partner?',poles:['Keep it private','Anywhere, anytime'],mid:['Very subtle','A little','Happily'],retired:1},
   {id:'s66',lvl:4,fmt:'slider',label:'New positions?',poles:['Greatest hits only','Try everything once'],mid:['Rarely','Sometimes','Often'],retired:1},
-  {id:'s67',lvl:4,fmt:'slider',label:'Ever faked it?',poles:['Never','More than I admit'],mid:['Once or twice','A few times','Fairly often']},
+  {id:'s67',lvl:4,fmt:'slider',label:'How often have you faked it?',poles:['Never','More than I admit'],mid:['Once or twice','A few times','Fairly often']},
   {id:'s68',lvl:4,fmt:'slider',label:'How much does emotional connection change sex?',poles:['Barely','Completely'],mid:['A little','Noticeably','A lot'],retired:1},
-  {id:'s69',lvl:4,fmt:'slider',label:'Your sober flirting skills?',poles:['A disaster','Smooth'],mid:['Awkward','Okay','Pretty good']},
-  {id:'s70',lvl:4,fmt:'slider',label:'Ideal foreplay?',poles:['Skip ahead','It’s half the fun'],mid:['Keep it short','A good while','Plenty of it']},
-  {id:'s71',lvl:4,fmt:'slider',label:'Eye contact during sex?',poles:['Too intense','The best part'],mid:['Only briefly','Sometimes','I like it']},
-  {id:'s72',lvl:4,fmt:'slider',label:'Underwear effort for a big date?',poles:['Whatever’s clean','Full production'],mid:['Something decent','Something nice','Carefully chosen']},
+  {id:'s69',lvl:4,fmt:'slider',label:'How good are your sober flirting skills?',poles:['A disaster','Smooth'],mid:['Awkward','Okay','Pretty good']},
+  {id:'s70',lvl:4,fmt:'slider',label:'How much foreplay is ideal?',poles:['Skip ahead','It’s half the fun'],mid:['Keep it short','A good while','Plenty of it']},
+  {id:'s71',lvl:4,fmt:'slider',label:'How much do you like eye contact during sex?',poles:['Too intense','The best part'],mid:['Only briefly','Sometimes','I like it']},
+  {id:'s72',lvl:4,fmt:'slider',label:'How much effort goes into your underwear for a big date?',poles:['Whatever’s clean','Full production'],mid:['Something decent','Something nice','Carefully chosen']},
   {id:'s73',lvl:4,fmt:'slider',label:'How curious are you about your friends’ sex lives?',poles:['Don’t want to know','Tell me everything'],mid:['Spare me the details','A little curious','Pretty curious']},
-  {id:'s74',lvl:4,fmt:'slider',label:'Sex on the first date?',poles:['Never','If the vibe is right, yes'],mid:['Unlikely','Maybe','Probably']},
+  {id:'s74',lvl:4,fmt:'slider',label:'How open are you to sex on the first date?',poles:['Never','If the vibe is right, yes'],mid:['Unlikely','Maybe','Probably']},
   {id:'s75',lvl:4,fmt:'slider',label:'How much do you flirt without noticing?',poles:['Never','Apparently constantly'],mid:['Rarely','Sometimes','Often']},
-  {id:'s76',lvl:4,fmt:'slider',label:'Could you date someone bad in bed?',poles:['Dealbreaker','We can work on it'],mid:['Probably not','Maybe','Probably yes']},
+  {id:'s76',lvl:4,fmt:'slider',label:'How willing would you be to date someone bad in bed?',poles:['Dealbreaker','We can work on it'],mid:['Probably not','Maybe','Probably yes']},
   // ---- pack 3: warmup ----
   {id:'w77',lvl:1,fmt:'binary',label:'Do you make your bed in the morning?',options:['Most days','Rarely']},
-  {id:'w78',lvl:1,fmt:'binary',label:'Movie night: cinema or couch?',options:['Cinema','Couch']},
-  {id:'w79',lvl:1,fmt:'binary',label:'Board games or video games?',options:['Board games','Video games']},
+  {id:'w78',lvl:1,fmt:'binary',label:'Movie night: cinema or couch?',options:['Cinema','Couch'],retired:1},
+  {id:'w79',lvl:1,fmt:'binary',label:'Board games or video games?',options:['Board games','Video games'],retired:1},
   {id:'w80',lvl:1,fmt:'binary',label:'New gadget: read the instructions?',options:['Read them first','Figure it out']},
-  {id:'w81',lvl:1,fmt:'binary',label:'Public transport or your own car?',options:['Public transport','My own car']},
+  {id:'w81',lvl:1,fmt:'binary',label:'Public transport or your own car?',options:['Public transport','My own car'],retired:1},
   {id:'w82',lvl:1,fmt:'binary',label:'Phone check before getting out of bed?',options:['Instantly','Not for a while']},
   {id:'w83',lvl:1,fmt:'binary',label:'A book you’re not enjoying?',options:['Push through','Drop it']},
-  {id:'w84',lvl:1,fmt:'binary',label:'Ketchup: fridge or cupboard?',options:['Fridge','Cupboard']},
+  {id:'w84',lvl:1,fmt:'binary',label:'Ketchup: fridge or cupboard?',options:['Fridge','Cupboard'],retired:1},
   {id:'w85',lvl:1,fmt:'binary',label:'Do you talk to animals like they understand?',options:['Obviously','Never']},
-  {id:'w86',lvl:1,fmt:'mc',label:'Your desk, usually?',options:['Spotless','Organized chaos','A disaster','What desk?']},
+  {id:'w86',lvl:1,fmt:'mc',label:'Your desk, usually?',options:['Spotless','Organized chaos','A disaster','What desk?'],retired:1},
   {id:'w87',lvl:1,fmt:'mc',label:'How do you eat a slice of pizza?',options:['Fold it','Knife and fork','Crust first','Straight in'],retired:1},
-  {id:'w88',lvl:1,fmt:'mc',label:'Your screenshots are mostly…',options:['Memes','Recipes and ideas','Conversations','Things I meant to buy']},
-  {id:'w89',lvl:1,fmt:'mc',label:'First thing you do on holiday?',options:['Find food','Head for the water','Explore on foot','Nap']},
+  {id:'w88',lvl:1,fmt:'mc',label:'Your screenshots are mostly…',options:['Memes','Recipes and ideas','Conversations','Things I meant to buy'],retired:1},
+  {id:'w89',lvl:1,fmt:'mc',label:'First thing you do on holiday?',options:['Find food','Head for the water','Explore on foot','Nap'],retired:1},
   {id:'w90',lvl:1,fmt:'mc',label:'Your coffee or tea order?',options:['Plain and simple','A whole ritual','Whatever’s fastest','Neither, thanks'],retired:1},
-  {id:'w91',lvl:1,fmt:'mc',label:'Which chore do you secretly enjoy?',options:['Cooking','Vacuuming','Organizing things','None. Absolutely none.']},
-  {id:'w92',lvl:1,fmt:'mc',label:'Your handwriting is…',options:['Neat','Barely readable','Depends on the day','All capitals']},
-  {id:'w93',lvl:1,fmt:'mc',label:'On a long flight you…',options:['Sleep the whole way','Watch four films','Read or work','Talk to my neighbor']},
-  {id:'w94',lvl:1,fmt:'mc',label:'Your umbrella situation?',options:['Always have one','I just get wet','Lost it again','I own about five']},
-  {id:'w95',lvl:1,fmt:'slider',label:'How organized are your photos?',poles:['Total chaos','Sorted into albums'],mid:['Mostly chaos','Roughly sorted','Mostly sorted']},
+  {id:'w91',lvl:1,fmt:'mc',label:'Which chore do you secretly enjoy?',options:['Cooking','Vacuuming','Organizing things','None. Absolutely none.'],retired:1},
+  {id:'w92',lvl:1,fmt:'mc',label:'Your handwriting is…',options:['Neat','Barely readable','Depends on the day','All capitals'],retired:1},
+  {id:'w93',lvl:1,fmt:'mc',label:'On a long flight you…',options:['Sleep the whole way','Watch four films','Read or work','Talk to my neighbor'],retired:1},
+  {id:'w94',lvl:1,fmt:'mc',label:'Your umbrella situation?',options:['Always have one','I just get wet','Lost it again','I own about five'],retired:1},
+  {id:'w95',lvl:1,fmt:'slider',label:'How organized are your photos?',poles:['Total chaos','Sorted into albums'],mid:['Mostly chaos','Roughly sorted','Mostly sorted'],retired:1},
   {id:'w96',lvl:1,fmt:'slider',label:'How planned are your weekends?',poles:['Fully improvised','Booked solid'],mid:['Mostly improvised','One or two plans','Mostly planned'],retired:1},
   {id:'w97',lvl:1,fmt:'slider',label:'Singing along to songs you don’t know?',poles:['Never','Full confidence, wrong words'],mid:['Rarely','Sometimes','Often'],retired:1},
-  {id:'w98',lvl:1,fmt:'slider',label:'How hot is your shower?',poles:['Barely warm','Boiling'],mid:['Warm','Hot','Very hot']},
+  {id:'w98',lvl:1,fmt:'slider',label:'How hot is your shower?',poles:['Barely warm','Boiling'],mid:['Warm','Hot','Very hot'],retired:1},
   {id:'w99',lvl:1,fmt:'slider',label:'Ordering the strangest thing on the menu?',poles:['Never','Every time'],mid:['Rarely','Sometimes','Often'],retired:1},
-  {id:'w100',lvl:1,fmt:'slider',label:'How many tabs are open on your phone?',poles:['Zero','Hundreds'],mid:['A few','A couple dozen','Close to a hundred']},
+  {id:'w100',lvl:1,fmt:'slider',label:'How many tabs are open on your phone?',poles:['Zero','Hundreds'],mid:['A few','A couple dozen','Close to a hundred'],retired:1},
   // ---- pack 3: personal ----
   {id:'p77',lvl:2,fmt:'binary',label:'Are you a good judge of character?',options:['Yes','Not really'],retired:1},
   {id:'p78',lvl:2,fmt:'binary',label:'Someone cuts the queue in front of you.',options:['I say something','I let it go']},
@@ -598,9 +618,9 @@ const Q=[
   {id:'p95',lvl:2,fmt:'slider',label:'How much do you need strangers to like you?',poles:['Not at all','A lot'],mid:['A little','Somewhat','Quite a bit'],retired:1},
   {id:'p96',lvl:2,fmt:'slider',label:'Silence in a group is…',poles:['Completely fine','Mine to fill'],mid:['Mostly fine','A bit awkward','Hard to bear'],retired:1},
   {id:'p97',lvl:2,fmt:'slider',label:'How much do you compare yourself to others?',poles:['Never','Constantly'],mid:['Rarely','Sometimes','Often']},
-  {id:'p98',lvl:2,fmt:'slider',label:'Do you say what you actually think?',poles:['I hold back','Always out loud'],mid:['I mostly hold back','Depends who’s there','I mostly say it']},
+  {id:'p98',lvl:2,fmt:'slider',label:'How much do you say what you actually think?',poles:['I hold back','Always out loud'],mid:['I mostly hold back','Depends who’s there','I mostly say it']},
   {id:'p99',lvl:2,fmt:'slider',label:'How much does your mood show on your face?',poles:['Perfect poker face','Everyone knows instantly'],mid:['Hard to read','Sometimes shows','Easy to read']},
-  {id:'p100',lvl:2,fmt:'slider',label:'Alone time needed after a big social day?',poles:['None','A full day'],mid:['An hour','An evening','Half a day']},
+  {id:'p100',lvl:2,fmt:'slider',label:'How much alone time do you need after a big social day?',poles:['None','A full day'],mid:['An hour','An evening','Half a day']},
   // ---- pack 3: deep ----
   {id:'d77',lvl:3,fmt:'binary',label:'What takes more courage?',options:['Staying','Leaving']},
   {id:'d78',lvl:3,fmt:'binary',label:'Would you be a good parent?',options:['Yes','I worry about it'],retired:1},
@@ -621,7 +641,7 @@ const Q=[
   {id:'d93',lvl:3,fmt:'mc',label:'When everything gets too much, you…',options:['Sleep','Move my body','Call someone','Disappear for a while'],retired:1},
   {id:'d94',lvl:3,fmt:'mc',label:'Which fear runs your decisions?',options:['Rejection','Failure','Being trapped','Missing out']},
   {id:'d95',lvl:3,fmt:'slider',label:'How honest are you with the person closest to you?',poles:['I edit a lot','Completely'],mid:['I edit some things','Mostly honest','Almost completely']},
-  {id:'d96',lvl:3,fmt:'slider',label:'Being alone with your own thoughts?',poles:['I avoid it','I need it'],mid:['I’d rather not','It’s okay','I like it']},
+  {id:'d96',lvl:3,fmt:'slider',label:'How much do you like being alone with your own thoughts?',poles:['I avoid it','I need it'],mid:['I’d rather not','It’s okay','I like it']},
   {id:'d97',lvl:3,fmt:'slider',label:'How much has love disappointed you?',poles:['Not at all','Deeply'],mid:['A little','Somewhat','A lot']},
   {id:'d98',lvl:3,fmt:'slider',label:'How clear is what you want in five years?',poles:['No idea','Crystal clear'],mid:['A vague idea','A rough idea','Fairly clear']},
   {id:'d99',lvl:3,fmt:'slider',label:'Do you trust that things will work out?',poles:['Not at all','Completely'],mid:['A little','Somewhat','Mostly'],retired:1},
@@ -646,14 +666,14 @@ const Q=[
   {id:'s93',lvl:4,fmt:'mc',label:'Your partner’s ex texts them. You…',options:['Ask about it','Trust it and move on','Joke about it','Quietly spiral']},
   {id:'s94',lvl:4,fmt:'mc',label:'Morning-after texts?',options:['Send one right away','Wait a day','Never send them','Depends entirely']},
   {id:'s95',lvl:4,fmt:'slider',label:'How easily do you get attached?',poles:['Never','Way too fast'],mid:['Slowly','It depends','Quickly']},
-  {id:'s96',lvl:4,fmt:'slider',label:'Being teased in public?',poles:['Not for me','Love it'],mid:['Rather not','It’s okay','I like it']},
+  {id:'s96',lvl:4,fmt:'slider',label:'How much do you like being teased in public?',poles:['Not for me','Love it'],mid:['Rather not','It’s okay','I like it']},
   {id:'s97',lvl:4,fmt:'slider',label:'Saying what you don’t like in bed?',poles:['I say nothing','I say everything'],mid:['I hint at it','I say some things','I say most things'],retired:1},
   {id:'s98',lvl:4,fmt:'slider',label:'How romantic are you when nobody’s watching?',poles:['Not at all','Hopeless romantic'],mid:['A little','Somewhat','Very']},
   {id:'s99',lvl:4,fmt:'slider',label:'How much does their smell matter?',poles:['Barely','Enormously'],mid:['A little','Quite a bit','A lot']},
   {id:'s100',lvl:4,fmt:'slider',label:'How often do you think about an ex?',poles:['Never','More than I admit'],mid:['Rarely','Sometimes','Often']},
 ];
 const QBYID=Object.fromEntries(Q.map(q=>[q.id,q]));
-const LEVELS=[{n:1,name:'Warmup'},{n:2,name:'Personal'},{n:3,name:'Deep'},{n:4,name:'Spicy'}];
+const LEVELS=[{n:1,name:'Everyday'},{n:2,name:'Personal'},{n:3,name:'Deep'},{n:4,name:'Spicy'}];
 const ROUND_Q=3;
 // A duel has three rounds, and whoever wins more of them wins the duel. If the two are
 // level after three rounds, one more round is played at a time until someone leads (the
@@ -673,7 +693,14 @@ function rIn(n){return legacy(D)||n<=ROUNDS?`round ${n}`:'the decider';}
 // something a friend has a theory about, and worth a "wait, really?" when revealed. Plain
 // taste questions (coffee or tea) stay in the pool but do not open a first duel.
 const OPENERS=new Set(('w15 w27 w29 w31 w85 w82 w28 w34 w38 w40 w41 w44 w46 w47 w51 w54 w88 w94 w13 w56 w59 w61 w63 w73 w74 w75 w71 w7 w67 w100 '
-  +'p15 p18 p25 p28 p31 p33 p26 p81 p21 p13 p82 p78 p39 p36 p40 p42 p45 p48 p51 p54 p53 p88 p89 p94 p1 p14 p9 p57 p58 p62 p63 p66 p68 p72 p73 p74 p3 p5 p99').split(' '));
+  +'p15 p18 p25 p28 p31 p33 p26 p81 p21 p13 p82 p78 p39 p36 p40 p42 p45 p48 p51 p54 p53 p88 p89 p94 p1 p14 p9 p57 p58 p62 p63 p66 p68 p72 p73 p74 p3 p5 p99 '
+  // Deep questions a first round can end on: they make people curious about the answer
+  // and are easy to talk about, without asking for anything painful.
+  +'d15 d17 d18 d19 d20 d26 d27 d30 d31 d37 d41 d50 d53 d54 d79 d82 d84 d86 d61 d66 d68 d72 d74 '
+  // more either-or questions to start on, so the first question is not always one of eight
+  +'w4 w77 w80 w83 '
+  // Spicy questions a pair's first round can end on: flirting and attraction, nothing explicit.
+  +'s7 s8 s11 s12 s13 s14 s23 s28 s32 s33 s34 s36 s42 s43 s50 s52 s69 s75 s79 s80 s81 s82 s83 s86 s87 s89 s95 s98 s100').split(' '));
 
 const screen=document.getElementById('screen'), $top=document.getElementById('topright');
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -686,10 +713,20 @@ const spin=()=>{screen.innerHTML='<div class="spin"></div>';};
 // The three steps between the ends are written by hand per question (`mid`), so each scale
 // reads like natural answers to its own question. The fallback only covers a question that
 // has no `mid` yet.
-function stepText(q,v){const i=Math.max(0,Math.min(4,Math.round(v/25)));if(i===0)return q.poles[0];if(i===4)return q.poles[1];
+// On the 0-10 scale the two end wordings belong to 0 and 10 only ("Never" must not stand for
+// 1/10); 1-3, 4-6 and 7-9 share the three wordings in between.
+function stepText(q,v){const i=v<=0?0:v>=100?4:v<35?1:v<65?2:3;if(i===0)return q.poles[0];if(i===4)return q.poles[1];
   if(q.mid)return q.mid[i-1];return i===2?'In between':'Mostly: '+q.poles[i===1?0:1];}
-function onStep(v){return v%25===0;}
-function answerText(q,v){if(v==null)return '—';if(q.fmt!=='slider')return q.options[v];return onStep(v)?stepText(q,v):(v>=50?q.poles[1]:q.poles[0])+' ('+v+')';}
+// A slider answer sits on the 0-10 scale (v%10===0) or, from the few days with five steps,
+// on 25 or 75; anything else is an answer from the old free slider. A 0-10 answer is written
+// as a number ("7/10"). A question with two sides (`sides`) has no "more": its answer is
+// written as a share of the side it leans to ("70 % passion", in the middle "50 % each").
+function onStep(v){return v%25===0||v%10===0;}
+function ends(q){return q.sides||q.poles;}
+function shareText(q,v){const n=v/10;return n===5?'50 % each':(n>5?n*10:100-n*10)+' % '+q.sides[n>5?1:0];}
+function answerText(q,v){if(v==null)return '—';if(q.fmt!=='slider')return q.options[v];
+  if(v%10===0)return q.sides?shareText(q,v):v/10+'/10';
+  return v%25===0?stepText(q,v):(v>=50?q.poles[1]:q.poles[0])+' ('+v+')';}
 function scoreOne(q,guess,actual){if(guess==null||actual==null)return 0;if(q.fmt==='slider'){const d=Math.abs(guess-actual);return d<=15?1:d<=30?0.5:0;}return guess===actual?1:0;}
 function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]];}return a;}
 function baseUrl(){return location.origin+location.pathname;}
@@ -720,7 +757,7 @@ async function init(){
   let session=null;try{({data:{session}}=await within(sb.auth.getSession(),8000));if(session&&session.user)await within(loadMe(session.user),15000);}catch(e){me=null;}
   route();pushSync();}
 async function loadMe(user){
-  PUSH={ready:null,on:false};VOTES={ready:null,mine:{}};
+  PUSH={ready:null,on:false};VOTES={ready:null,mine:{}};scoresLoad();
   const {data}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
   if(!data){me={id:user.id,username:null,needsProfile:true};return;}
   const {data:ans}=await sb.from('self_answers').select('question_id').eq('user_id',user.id);
@@ -1221,12 +1258,12 @@ function challengeConfirm(){
     <div style="width:56px;height:5px;border-radius:99px;margin:0 auto 14px;background:hsl(${hueFor(u.username)} 62% 46%)"></div>
     <h2>Duel <span style="color:${nameTint(u.username)}">${esc(u.username)}</span>?</h2>
     <p class="sub">Three rounds of ${ROUND_Q} questions, and they get deeper each round. Whoever wins more rounds wins the duel. You start: answer about yourself and guess their answers.</p></div>
-    <label class="spicy-row mt"><input type="checkbox" id="spicyTog" checked> <span>Include <b class="l4"><i class="lvdot" style="margin-right:5px;vertical-align:1px"></i>Spicy</b> questions <span style="color:var(--muted)">(from round 3)</span></span></label>
+    <label class="spicy-row mt"><input type="checkbox" id="spicyTog" checked> <span>Include <b class="l4"><i class="lvdot" style="margin-right:5px;vertical-align:1px"></i>Spicy</b> questions</span></label>
     <div class="footer-btn stack"><button class="btn" id="chGo">Start the duel</button>
       <button class="btn ghost" onclick="challengeScreen()">Back</button></div>`;
   document.getElementById('chGo').onclick=()=>{const t=document.getElementById('spicyTog'),spicy=t?t.checked:true;busy('chGo',true);createDuelWith(u,spicy,true);};
 }
-async function setupLink(){ // link questions = round 1, so warmup/personal only, and fresh for me
+async function setupLink(){ // link questions = a first round without Spicy, and fresh for me
   spin();const soft=await recentQuestionsFor(me.id);
   const ids=pickRound(roundPlan(1,false,false),new Set(),soft,false,true);
   SU={ids,idx:0,answers:[]};suRender();}
@@ -1243,20 +1280,30 @@ function linkReady(){const link=linkFor({id:me.id,n:me.username,q:SU.ids,a:SU.an
     <div class="footer-btn stack"><button class="btn" id="shareBtn2">Share link</button><button class="btn ghost" onclick="goHome()">Done</button></div>`;
   document.getElementById('shareBtn2').onclick=()=>shareLink(link);}
 function challengeOpponent(i){const o=recentOpps[i];if(o)challengePick({id:o.id,username:o.name});}
-// Every duel has the same arc, so the first game a new player ever plays already gets
-// from light to deep: round 1 = one Warmup + two Personal, round 2 = one Personal + two
-// Deep, round 3 = Deep (its last question Spicy if the duel allows it), a decider = the
-// deepest mix. A rematch skips the Warmup question. (For two days the depth followed the
-// pair's history instead; with three fixed rounds per duel that is no longer needed.)
-function roundPlan(no,spicyOk,rematch){
-  const S=spicyOk?4:3;
-  if(no<=1)return rematch?[2,2,3]:[1,2,2];
-  if(no===2)return [2,3,3];
-  if(no===3)return [3,3,S];
-  return [3,S,S];
+// There is no warm-up phase. Every question has to be one whose answer you want to see,
+// and every round is built the same way: it opens on an everyday question friends
+// recognise each other in (level 1), and it ends on its strongest one, right before the
+// wait for the reveal. If the duel allows Spicy, every round ends on a spicy question,
+// from the first; the last round and a decider have two. The numbers in `lvl` are kinds
+// of question now (1 everyday, 2 personal, 3 deep, 4 spicy), not steps of a ladder.
+function roundPlan(no,spicyOk){
+  if(!spicyOk)return [1,2,3];
+  return no<=1?[1,3,4]:no===2?[2,3,4]:[3,4,4];
+}
+// What the players think of the questions (+1 / −1) steers the draw: a question that is
+// clearly disliked is no longer drawn, and well-liked ones come up more often, most of all
+// in a pair's first round. Without votes every question has the same chance.
+let SCORES={};
+async function scoresLoad(){try{const {data,error}=await sb.rpc('question_scores');if(!error&&data)SCORES=Object.fromEntries(data.map(r=>[r.question_id,{up:+r.up||0,down:+r.down||0}]));}catch(e){}}
+function votedOut(id){const v=SCORES[id];return !!v&&v.down>=3&&v.down-v.up>=3;}
+function drawWeighted(list,first){
+  const w=list.map(q=>{const v=SCORES[q.id],plus=v?Math.min(4,Math.max(0,v.up-v.down)):0;return first?(1+plus)*(1+plus):1+plus;});
+  let x=Math.random()*w.reduce((a,b)=>a+b,0);
+  for(let i=0;i<list.length;i++){x-=w[i];if(x<0)return list[i];}
+  return list[list.length-1];
 }
 // One question per slot of the plan. Per slot, in this order of wishes:
-// right level, never played by this pair (hardUsed, invariant D5), not seen recently by
+// right kind, never played by this pair (hardUsed, invariant D5), not seen recently by
 // either player (softUsed: every new opponent starts at round 1, so the same questions
 // kept coming back to the same player), and for a first round an opener. Wishes are
 // dropped from the back; a repeat within the pair is the very last resort. Within the
@@ -1264,7 +1311,7 @@ function roundPlan(no,spicyOk,rematch){
 // three either-or questions in a row.
 function pickRound(plan,hardUsed,softUsed,spicyOk,first){
   const out=[],fmts=new Set();
-  const ok=q=>!q.retired&&(spicyOk||q.lvl<4)&&!out.includes(q.id);
+  const ok=q=>!q.retired&&!votedOut(q.id)&&(spicyOk||q.lvl<4)&&!out.includes(q.id);
   for(const lvl of plan){
     const tiers=[
       q=>ok(q)&&q.lvl===lvl&&!hardUsed.has(q.id)&&!softUsed.has(q.id)&&(!first||OPENERS.has(q.id)),
@@ -1276,8 +1323,11 @@ function pickRound(plan,hardUsed,softUsed,spicyOk,first){
     ];
     let pool=[];for(const f of tiers){pool=Q.filter(f);if(pool.length)break;}
     if(!pool.length)return null;
-    const varied=pool.filter(q=>!fmts.has(q.fmt)),from=varied.length?varied:pool;
-    const q=from[Math.floor(Math.random()*from.length)];out.push(q.id);fmts.add(q.fmt);
+    // The very first question of a pair is an either-or: answered in two seconds, and the
+    // format that is guessed right most often, so the game starts with a hit.
+    const quick=first&&!out.length?pool.filter(q=>q.fmt==='binary'):[];
+    const varied=pool.filter(q=>!fmts.has(q.fmt)),from=quick.length?quick:varied.length?varied:pool;
+    const q=drawWeighted(from,first);out.push(q.id);fmts.add(q.fmt);
   }
   return out.sort((x,y)=>QBYID[x].lvl-QBYID[y].lvl);
 }
@@ -1459,14 +1509,16 @@ function roundStage(r,d){
 }
 function fbHTML(q,guessV,actualV,oppN,idx,res,about){
   const s=scoreOne(q,guessV,actualV),ok=s>=1,part=s>0&&s<1;
-  const sl=q.fmt==='slider', sameStep=sl&&Math.round(guessV/25)===Math.round(actualV/25);
-  // "Spot on" only when both sit on the same step; an old free-slider answer can score a
-  // full point from the step next to it, and then the two texts below differ.
+  const sl=q.fmt==='slider', sameStep=sl&&guessV===actualV, gap=sl?Math.abs(guessV-actualV):0, ten=sl&&guessV%10===0&&actualV%10===0;
+  // "Spot on" only for exactly the same place. One step off on the 0-10 scale still gets
+  // the full point and is called "Close enough", with a line that says why.
   const cls=ok?'ok':part?'part':'no',ic=mark(ok?'hit':part?'half':'miss',about?44:60),verdict=ok?(sl&&!sameStep?'Close enough!':'Spot on!'):part?'So close!':'Not quite';
-  const scale=sl?`<div class="scale fb"><div class="scale-poles"><span>${esc(q.poles[0])}</span><span>${esc(q.poles[1])}</span></div>
-      <div class="scale-line">${[0,25,50,75,100].map(v=>`<i style="left:${v}%"></i>`).join('')}<span class="them" style="left:${actualV}%"></span><span class="you" style="left:${guessV}%"></span></div>
+  const scale=sl?`<div class="scale fb"><div class="scale-poles"><span>${esc(ends(q)[0])}</span><span>${esc(ends(q)[1])}</span></div>
+      <div class="scale-line">${(ten?[0,10,20,30,40,50,60,70,80,90,100]:[0,25,50,75,100]).map(v=>`<i${ten&&v%50?' class="sm"':''} style="left:${v}%"></i>`).join('')}<span class="them" style="left:${actualV}%"></span><span class="you" style="left:${guessV}%"></span></div>
       <div class="scale-legend"><span><b class="lt"></b>${esc(oppN)}</span><span><b class="ly"></b>You</span></div></div>`:'';
-  const note=sl&&part&&onStep(guessV)&&onStep(actualV)?`<div class="fbnote">One step away counts half a point.</div>`:'';
+  const noteText=!sl?'':ten?(ok&&gap===10?'One step away still gets the full point.':part?(gap===20?'Two':'Three')+' steps away counts half a point.':'')
+    :part&&guessV%25===0&&actualV%25===0?'One step away counts half a point.':'';
+  const note=noteText?`<div class="fbnote">${noteText}</div>`:'';
   return `<div class="qmode guess${about?' duo':''}">${progHTML(idx,ROUND_Q,res)}
     <div class="qlabel">Guess ${esc(oppN)}</div>
     <div class="qtext" style="font-size:19px; margin-bottom:${about?8:16}px">${esc(q.label)}</div></div>
@@ -1942,7 +1994,7 @@ function roundResult(r){
   let next='',label='Continue';
   if(!finished){
     if(!legacy(D))next=played>=ROUNDS?'All level after three rounds. One more round decides the duel.'
-      :played===ROUNDS-1?'One round left, with the deepest questions.':played===1?'Round 2 goes deeper.':'';
+      :played===ROUNDS-1?'One round left.':'';
     const nr=RND.find(x=>x.round_no>r.round_no);
     if(nr){const st=roundStage(nr),selfDone=(nr[myRole+'_self']||[]).length===nr.question_ids.length;
       if(onTurn(st,myRole))label=(st.stage==='s_guess'||(selfDone&&st.stage!=='open'))?`Guess ${esc(oppName)}`:`Play ${rIn(dispNo(nr))}`;}
@@ -2098,21 +2150,55 @@ function qScreen({q,mode,name,said,handler,idx,total,res,later}){
 function inputHTML(q,h,mode,name,said){
   if(q.fmt==='binary')return `<div class="binary">${q.options.map((o,i)=>`<button class="opt" data-i="${i}" onclick="onPick('${h}',${i})">${esc(o)}</button>`).join('')}</div>`;
   if(q.fmt==='mc')return `<div class="options">${q.options.map((o,i)=>`<button class="opt" data-i="${i}" onclick="onPick('${h}',${i})">${esc(o)}</button>`).join('')}</div>`;
-  // Five steps between the two ends. Nothing is preselected, so "Continue" stays off until
-  // a step is chosen. While guessing, your own answer is marked under its step.
-  SCALE={q,v:null};
-  const mine=said!=null?Math.round(said/25):-1;
-  return `<div class="scale"><div class="scale-poles"><span>${esc(q.poles[0])}</span><span>${esc(q.poles[1])}</span></div>
-    <div class="scale-track">${[0,25,50,75,100].map(v=>`<button class="scale-dot" data-v="${v}" onclick="pickStep(${v})" aria-label="${esc(stepText(q,v))}"></button>`).join('')}</div>
-    ${mine>=0?`<div class="scale-you">${[0,1,2,3,4].map(i=>`<span>${i===mine?'You':''}</span>`).join('')}</div>`:''}</div>
-    <div class="scale-cap ask" id="sldv">${mode==='guess'?`Tap where you think ${esc(name)} is.`:'Tap where you are.'}</div>
+  // One slider for every scale question: eleven places, stored as 0/10/…/100. A big number
+  // stands above it and counts while the knob follows the finger; the knob settles on the
+  // nearest place when let go. Nothing is chosen until the slider is touched (dashed knob,
+  // "?" and "Continue" off), so the middle is never a default.
+  // A measure ("How jealous…?") shows 0 to 10 and the line fills from the left. A question
+  // with two sides (`sides`) has no "more": it shows the share of the side you lean to with
+  // that side under it ("70 %" / "passion", in the middle "50 %" / "each"), and the line
+  // fills from the middle. While guessing, your own answer is marked under its place.
+  SCALE={q,v:null,drag:false};
+  const e2=ends(q);
+  return `<div class="scale${q.sides?' two':''}" id="sldbox"><div class="sld-num" id="sldn"><b>?</b><span>&nbsp;</span></div>
+    <div class="sld" id="sld" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="10" aria-label="${esc(e2[0])} to ${esc(e2[1])}"
+      onpointerdown="sldDown(event)" onpointermove="sldMove(event)" onpointerup="sldUp(event)" onpointercancel="sldUp(event)" onkeydown="sldKey(event)">
+      <div class="sld-line"><div class="sld-fill" id="sldf"></div></div>
+      ${[0,10,20,30,40,50,60,70,80,90,100].map(v=>`<i style="left:${v}%"></i>`).join('')}<div class="sld-knob" id="sldk"></div></div>
+    ${said!=null?`<div class="scale-you"><span style="left:${said}%">You</span></div>`:''}
+    <div class="sld-ends"><span id="sldl">${esc(e2[0])}</span><span id="sldr">${esc(e2[1])}</span></div></div>
+    <div class="scale-cap ask" id="sldv">${mode==='guess'?`Slide to where you think ${esc(name)} is.`:'Slide to where you are.'}</div>
     <button class="btn" id="sldgo" disabled onclick="onSlider('${h}')">Continue</button>`;
 }
 let SCALE=null, PICKING=false;
-function pickStep(v){if(!SCALE)return;SCALE.v=v;
-  document.querySelectorAll('.scale-dot').forEach(d=>d.classList.toggle('on',+d.dataset.v===v));
-  const c=document.getElementById('sldv');if(c){c.textContent=stepText(SCALE.q,v);c.classList.remove('ask');}
-  const b=document.getElementById('sldgo');if(b)b.disabled=false;}
+// Shows place v (0..100 in tens) as chosen. p is where the knob stands in percent: under the
+// finger while dragging, on the place itself otherwise.
+function sldShow(v,p){const q=SCALE.q,n=v/10,prev=SCALE.v;SCALE.v=v;if(p==null)p=v;
+  const box=document.getElementById('sldbox'),el=document.getElementById('sld');if(!el)return;
+  box.classList.add('on');el.setAttribute('aria-valuenow',n);el.setAttribute('aria-valuetext',answerText(q,v));
+  document.getElementById('sldk').style.left=p+'%';
+  const f=document.getElementById('sldf');
+  if(q.sides){f.style.marginLeft=Math.min(50,p)+'%';f.style.width=Math.abs(p-50)+'%';}else f.style.width=p+'%';
+  const num=document.getElementById('sldn'),b=num.firstElementChild,sp=num.lastElementChild;
+  if(q.sides){b.textContent=(n===5?50:n>5?n*10:100-n*10)+' %';sp.textContent=n===5?'each':q.sides[n>5?1:0];}else b.textContent=n;
+  // A phone cannot tick in a web app, so each new place shows: the number slips in from the side it came from.
+  if(prev!==v){b.style.setProperty('--dy',(prev==null||v>prev?9:-9)+'px');b.classList.remove('tick');void b.offsetWidth;b.classList.add('tick');}
+  // The end you move towards stands out.
+  const c=n/10,L=document.getElementById('sldl'),R=document.getElementById('sldr');
+  L.style.opacity=(1-.6*c).toFixed(2);R.style.opacity=(.4+.6*c).toFixed(2);
+  L.style.transform=`scale(${(1+.14*(1-c)).toFixed(3)})`;R.style.transform=`scale(${(1+.14*c).toFixed(3)})`;
+  const cap=document.getElementById('sldv');if(cap){cap.innerHTML='&nbsp;';cap.classList.remove('ask');}
+  const go=document.getElementById('sldgo');if(go)go.disabled=false;}
+// Chooses a place and puts the knob on it.
+function pickStep(v){if(!SCALE)return;v=Math.round(v/10)*10;sldShow(v,v);}
+function sldAt(e){const r=document.getElementById('sld').getBoundingClientRect();return Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100));}
+function sldDown(e){if(!SCALE)return;const el=e.currentTarget;e.preventDefault();
+  try{el.setPointerCapture(e.pointerId);}catch(x){}
+  SCALE.drag=true;el.classList.add('drag');sldMove(e);}
+function sldMove(e){if(!SCALE||!SCALE.drag)return;const p=sldAt(e);sldShow(Math.round(p/10)*10,p);}
+function sldUp(e){if(!SCALE||!SCALE.drag)return;SCALE.drag=false;e.currentTarget.classList.remove('drag');pickStep(SCALE.v);}
+function sldKey(e){if(!SCALE)return;const d=e.key==='ArrowRight'||e.key==='ArrowUp'?10:e.key==='ArrowLeft'||e.key==='ArrowDown'?-10:0;if(!d)return;
+  e.preventDefault();pickStep(SCALE.v==null?50:Math.max(0,Math.min(100,SCALE.v+d)));}
 function sendAnswer(h,v){if(h==='gpself')gpSelf(v);else if(h==='gpguess')gpGuess(v);else if(h==='dgself')dgSelf(v);else if(h==='dgguess')dgGuess(v);else if(h==='su')suAnswer(v);}
 // The tapped option lights up for a moment before the screen moves on, so you see what you
 // chose. Taps during that moment are ignored (a second tap must never change the answer).
