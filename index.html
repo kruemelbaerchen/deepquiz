@@ -191,10 +191,15 @@
   .ovrow .line{color:var(--muted); line-height:1.45;} .ovrow .line+.line{margin-top:5px;}
   .ovrow .line span{display:block;} .ovrow .line .said{padding-left:19px;} .ovrow .line .mks{display:inline-block;}
   .ovrow .line b{color:var(--text);}
+  .search{position:relative; margin-top:14px;} #ufriends{margin-top:10px;} .searching #ufriends{display:none;} .search svg{position:absolute; left:15px; top:50%; margin-top:-10px; color:var(--text); pointer-events:none;}
+  .search .field{padding-left:45px; width:100%; -webkit-appearance:none; appearance:none;} .search .field::-webkit-search-cancel-button{-webkit-appearance:none;}
+  #uresults:not(:empty){margin-top:10px;}
   .fold .foldbody{display:none;} .fold.open .foldbody{display:block;}
   .fold>button.section-t{display:flex; align-items:center; gap:8px; width:100%; background:none; border:0; text-align:left; font-family:var(--body); cursor:pointer; margin:8px 0 0; padding:10px 0 8px;}
   .fold>button i{width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg); transition:transform .15s; flex:none;}
   .fold.open>button i{transform:translateY(-2px) rotate(45deg);}
+  /* Home reads from top to bottom like a profile: name, the three numbers, the lists, and the
+     button right after the last list. Free height stays at the bottom, never in between. */
   .tops{display:flex; gap:2px;} .tops:empty{display:none;}
   .tops button{flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; gap:1px; padding:10px 3px 8px; background:transparent; border:0; border-radius:8px; cursor:pointer; font-family:var(--body); color:var(--text);}
   .tops button:active{background:var(--track);}
@@ -203,6 +208,14 @@
   .tops .l{font-size:12px; color:var(--muted); font-weight:600; white-space:nowrap; letter-spacing:-.1px;}
   .tops .n{font-family:var(--head); font-weight:800; font-size:26px; line-height:1.15; letter-spacing:-.5px;}
   .tops .w{font-size:13px; font-weight:700; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .homebtn{margin-top:24px; flex:none;}
+  /* Three buttons, each its own tile in its own quiet colour, all equally strong. White with a
+     border is what wants to be played (the duels), a plain tint is what tells about you. */
+  .hometop{margin:14px 0 4px; gap:8px;}
+  .hometop button{border-radius:16px; padding:13px 4px 12px; transition:transform .1s;}
+  .hometop button:nth-child(1){background:#FBE0C3;} .hometop button:nth-child(2){background:#D6E6D3;} .hometop button:nth-child(3){background:#D5E0F8;}
+  .hometop button:active{transform:scale(.97);}
+  .hometop .n{font-size:25px;} .hometop .w{font-weight:600; font-size:12.5px;} .hometop .l{color:#4A463E;}
   .seg{display:flex; border:1.5px solid var(--text); border-radius:8px; overflow:hidden;}
   .seg button+button{border-left:1.5px solid var(--text);}
   .seg button{flex:1 1 auto; white-space:nowrap; padding:12px 6px; font-family:var(--body); font-weight:700; font-size:14px; background:transparent; border:0; color:var(--text); cursor:pointer;}
@@ -768,7 +781,7 @@ function nameTint(n){const h=hueFor(n);return `hsl(${h} 70% 30%)`;} // dark enou
 // Default auth mode is LOGIN (most visitors already have an account by now).
 // Exception: guests arriving via an invite link get signup (set in gpResult) — they're new.
 let me=null, authMode='login', pendingPlayUser=null;
-let D=null,RND=[],DG=null,myRole=null,oppId=null,oppName=null,playRound=null,recentOpps=[],GP=null,pendingChallenge=null,pendingDuel=null,OPP=[];
+let D=null,RND=[],DG=null,myRole=null,oppId=null,oppName=null,playRound=null,GP=null,pendingChallenge=null,pendingDuel=null,OPP=[];
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window._instEvt=e;});
 
 // An app on the home screen is rarely closed: the phone keeps it in the background for days and
@@ -1067,11 +1080,15 @@ async function buildOpp(){
     // A duel the other player finished: without this it would vanish into "Past opponents"
     // and the player would never be shown who won. Only recent ones, so a new phone does
     // not present years of old duels as news.
-    g.newsFinal=g.duels.find(d=>d.status==='finished'&&d.winner&&!finSeen(d.id)&&Date.now()-Date.parse(d.updated_at||d.created_at)<NEWS_DAYS*864e5)||null;
+    // Only the latest finished duel can be news: an older one is never announced after it.
+    const fin=g.duels.find(d=>d.status==='finished');
+    g.newsFinal=fin&&fin.winner&&!finSeen(fin.id)&&Date.now()-Date.parse(fin.updated_at||fin.created_at)<NEWS_DAYS*864e5?fin:null;
     g.newsRound=false;
     if(!g.active){g.kind='past';return;}
     const meA=g.active.a===me.id,myR=meA?'a':'b';
     const rs=canonRounds(byDuel[g.active.id]||[]),cur=rs[rs.length-1];
+    // Whoever already plays the next duel has moved on from the last one: no news any more.
+    if(g.newsFinal&&rs.some(r=>(r[myR+'_self']||[]).length))g.newsFinal=null;
     let turn=cur?roundStage(cur,g.active).turn:myR;
     if(cur&&turn==null)turn=merged(g.active)?'both':starterRole(cur.round_no+1); // round resolved, next not created yet
     g.idle=idleDays(g.active,byDuel[g.active.id]);g.quiet=g.idle>=QUIET_DAYS;
@@ -1087,6 +1104,24 @@ async function buildOpp(){
     // a decided round the player has not opened yet is not given away here
     g.status=g.roundTxt+(g.lead&&doneNo<=seenFor(g.active.id)?' · '+g.lead:'');
   });
+  // A result that has not been opened is not counted anywhere yet, so no list gives it away.
+  OPP.forEach(g=>{if(g.newsFinal){if(g.newsFinal.winner===me.id)g.w--;else g.l--;}});
+}
+// The decided rounds of a duel a player may be shown in numbers and cards: without the newest
+// one as long as its reveal has not been opened.
+function shownRounds(rs,d){
+  const dec=rs.filter(r=>r.a_correct!=null),last=dec[dec.length-1],g=OPP.find(g=>g.duels.some(x=>x.id===d.id));
+  const fresh=last&&(d.status==='active'||(g&&g.newsFinal&&g.newsFinal.id===d.id))&&last.round_no>seenFor(d.id);
+  return fresh?dec.slice(0,-1):dec;
+}
+// What can be done with a friend right now, the same on every list: open a result, play, wait,
+// or start a new duel. "Duel" is never offered while one is running.
+function friendState(g){return g.newsFinal||g.newsRound?'result':!g.active?'duel':g.kind==='turn'?'play':'wait';}
+const FRIEND_LABEL={result:'See result',play:'Play',wait:'Waiting',duel:'Duel'};
+function friendGo(oid,back){const g=OPP.find(g=>g.oid===oid);if(!g)return;const st=friendState(g);
+  if(st==='duel'){chBack=back||null;return challengePick({id:g.oid,username:g.name});}
+  duelBack='home';openDuel(g.newsFinal?g.newsFinal.id:g.active.id);}
+function historyText(g){const n=finishedCount(g);return !n&&g.newsFinal?'Your first result is waiting':recordText(n,g.w,g.l,g.active);
 }
 // A duel has gone quiet when nobody has made a move for QUIET_DAYS. Derived from
 // timestamps only, so nothing has to be cleaned up and a single move wakes it again.
@@ -1126,14 +1161,17 @@ async function backToOpponent(){
   const i=OPP.findIndex(g=>g.oid===oppId);
   return i>=0?opponentScreen(i):goHome();
 }
-// Lists of duels where there is nothing to do can be folded away. Tapping the headline opens
-// or closes the list on the spot (no reload, no jump), and the choice is remembered.
-const FOLD={waiting:true,quiet:false};
-try{Object.assign(FOLD,JSON.parse(localStorage.getItem('dq_fold')||'{}'));}catch(e){}
+// Every list on the home screen can be folded away. Tapping the headline opens or closes it on
+// the spot (no reload, no jump). For duels where there is nothing to do the choice is
+// remembered. "New results" and "Your turn" are what brings a player back, so they open again
+// with every start of the app and whenever something new has come in.
+const FOLD={news:true,turn:true,waiting:true,quiet:false},FOLDN={news:0,turn:0};
+try{const f=JSON.parse(localStorage.getItem('dq_fold')||'{}');for(const k of ['waiting','quiet'])if(k in f)FOLD[k]=!!f[k];}catch(e){}
+function foldNews(key,n){if(n>FOLDN[key])FOLD[key]=true;FOLDN[key]=n;}
 function foldHTML(key,title,rows){
   return `<div class="fold${FOLD[key]?' open':''}"><button class="section-t" aria-expanded="${!!FOLD[key]}" onclick="foldTap(this,'${key}')">${title}<i></i></button><div class="foldbody">${rows}</div></div>`;}
 function foldTap(btn,key){FOLD[key]=!FOLD[key];btn.parentElement.classList.toggle('open',FOLD[key]);btn.setAttribute('aria-expanded',FOLD[key]);
-  try{localStorage.setItem('dq_fold',JSON.stringify(FOLD));}catch(e){}}
+  try{localStorage.setItem('dq_fold',JSON.stringify({waiting:FOLD.waiting,quiet:FOLD.quiet}));}catch(e){}}
 async function home(){
   duelBack='home';oppFrom=null;chBack=null;topRight();clearHash();spin();
   await buildOpp();
@@ -1143,32 +1181,35 @@ async function home(){
   const row=(g,i,badge,sub,go)=>`<div class="duel-row" onclick="${go||`opponentScreen(${i})`}">${spine(g.name)}
     <div class="meta"><div class="t">${esc(g.name)}</div><div class="s">${sub}</div></div>${badge}</div>`;
   const mine=OPP.map((g,i)=>({g,i}));
-  const turn=mine.filter(x=>x.g.kind==='turn'), waiting=mine.filter(x=>x.g.kind==='waiting'&&!x.g.newsRound), quiet=mine.filter(x=>x.g.kind==='quiet');
+  // Every friend stands on this screen once at most, in the first list that applies: a result to
+  // open, then "Your turn", then waiting. An unseen result comes before the next duel with the
+  // same friend; that duel takes its place as soon as the result has been opened.
+  const free=mine.filter(x=>!x.g.newsFinal&&!x.g.newsRound);
+  const turn=free.filter(x=>x.g.kind==='turn'), waiting=free.filter(x=>x.g.kind==='waiting'), quiet=free.filter(x=>x.g.kind==='quiet');
   // Results come first: a decided round or a finished duel is the payoff of the game, and
   // it is often the other player's move that produced it.
   const news=[];
   mine.forEach(({g,i})=>{
     if(g.newsFinal)news.push(row(g,i,'<span class="badge turn">See result</span>','The duel is over',`openDuel('${g.newsFinal.id}')`));
-    if(g.newsRound)news.push(row(g,i,'<span class="badge turn">See result</span>','A round is decided',`openDuel('${g.active.id}')`));
+    else if(g.newsRound)news.push(row(g,i,'<span class="badge turn">See result</span>','A round is decided',`openDuel('${g.active.id}')`));
   });
   let body='';
-  if(news.length)body+=`<div class="section-t">New results (${news.length})</div>`+news.join('');
-  if(turn.length)body+=`<div class="section-t">Your turn (${turn.length})</div>`
-    +turn.map(({g,i})=>row(g,i,'<span class="badge turn">Play</span>',g.quiet?`No move for ${idleText(g.idle)}`:g.status,`openDuel('${g.active.id}')`)).join('');
+  foldNews('news',news.length);foldNews('turn',turn.length);
+  if(news.length)body+=foldHTML('news',`New results (${news.length})`,news.join(''));
+  if(turn.length)body+=foldHTML('turn',`Your turn (${turn.length})`,turn.map(({g,i})=>row(g,i,'<span class="badge turn">Play</span>',g.quiet?`No move for ${idleText(g.idle)}`:g.status,`openDuel('${g.active.id}')`)).join(''));
   if(waiting.length)body+=foldHTML('waiting',`Waiting for them (${waiting.length})`,waiting.map(({g,i})=>row(g,i,'<span class="badge wait">Waiting</span>',g.status)).join(''));
   if(!turn.length&&!news.length)body+=(waiting.length||quiet.length)
     ?`<p class="sub" style="margin-top:12px">Nothing to play right now. Give someone a nudge, or start a new duel.</p>`
-    :`<p class="sub" style="margin-top:12px">No duels running. Challenge someone below.</p>`;
+    :`<p class="sub" style="margin-top:12px">No duels running. Challenge someone to start.</p>`;
   if(quiet.length)body+=foldHTML('quiet',`Gone quiet (${quiet.length})`,quiet.map(({g,i})=>row(g,i,'<span class="badge wait">Waiting</span>',`No move for ${idleText(g.idle)}`)).join(''));
   screen.innerHTML=`<div class="mt"><h2>Hi ${esc(me.username)}</h2></div>
+    <div class="tops hometop" id="tops">${topsHTML()}</div>
     ${body}
-    <div class="footer-btn stack">
-      <button class="btn" onclick="challengeScreen()">Challenge a friend</button>
-      <div class="tops" id="tops">${topsHTML()}</div></div>
+    <button class="btn homebtn" onclick="challengeScreen()">Challenge a friend</button>
     ${installHint()}`;
   topsFill();updApply();
 }
-// Under the main button stands one row of numbers, like the counters of a profile: how many
+// Under the greeting stands one row of numbers, like the counters of a profile: how many
 // friends I play with, who knows me best, my highest DeepMatch. A tap opens the list behind
 // the number, on its tab. The friends list holds everyone ever played, so past opponents need
 // no section of their own. A new player without any duel sees nothing here.
@@ -1187,7 +1228,7 @@ async function topsFill(){try{await lbLoad();}catch(e){return;}
 // The head-to-head counts finished duels only. The number of duels next to it must count
 // the same ones: "1–1 · 3 duels" (two finished, one running) read like a missing result.
 function finishedCount(g){return g.w+g.l+g.dr;}
-function h2hText(g){const n=finishedCount(g);return recordText(n,g.w,g.l,g.active)+(n&&g.active?' · one running':'');}
+function h2hText(g){return historyText(g)+(finishedCount(g)&&g.active?' · one running':'');}
 // per-person overview: head-to-head, current duel, full history
 async function opponentScreen(i){
   const g=OPP[i];if(!g)return;topRight();$top.textContent='';spin();
@@ -1201,9 +1242,8 @@ async function opponentScreen(i){
     const {data:prs}=await sb.from('rounds').select('*').in('duel_id',g.duels.map(d=>d.id));
     const mine={},theirs={};
     const perDuel={};(prs||[]).forEach(r=>{(perDuel[r.duel_id]=perDuel[r.duel_id]||[]).push(r);});
-    Object.values(perDuel).flatMap(canonRounds).forEach(r=>{
-      if(r.a_correct==null)return;
-      const d=g.duels.find(x=>x.id===r.duel_id);if(!d)return;
+    Object.entries(perDuel).flatMap(([id,rs])=>{const d=g.duels.find(x=>x.id===id);return d?shownRounds(canonRounds(rs),d):[];}).forEach(r=>{
+      const d=g.duels.find(x=>x.id===r.duel_id);
       const meA=d.a===me.id,ms=meA?r.a_self:r.b_self,ts=meA?r.b_self:r.a_self;
       if(!ms||!ts)return;
       r.question_ids.forEach((qid,i)=>{if(QBYID[qid]&&ms[i]!=null&&ts[i]!=null){mine[qid]=ms[i];theirs[qid]=ts[i];}});
@@ -1236,7 +1276,8 @@ async function opponentScreen(i){
   }catch(e){}
   const rows=g.duels.map((d,idx)=>{
     const num=g.duels.length-idx, when=dayText(d.updated_at||d.created_at);
-    const badge=d.status==='active'?(g.kind==='turn'?'<span class="badge turn">Play</span>':'<span class="badge wait">Waiting</span>'):resultBadge(d);
+    const badge=(g.newsFinal&&d.id===g.newsFinal.id)||(d.status==='active'&&g.newsRound)?'<span class="badge turn">See result</span>'
+      :d.status==='active'?(g.kind==='turn'?'<span class="badge turn">Play</span>':'<span class="badge wait">Waiting</span>'):resultBadge(d);
     return `<div class="duel-row" onclick="openDuel('${d.id}')"><div class="meta"><div class="t">${d.status==='active'?'Current duel':'Duel '+num}</div><div class="s">${when}</div></div>${badge}</div>`;
   }).join('');
   let know='';
@@ -1247,7 +1288,8 @@ async function opponentScreen(i){
   // one thing you can do, so it is the main button. Your turn: playing stays the main
   // button and restarting is a link, so there are never three buttons stacked.
   let primary,note='';
-  if(!g.active)primary=`<button class="btn" onclick="oppRematch(${i})">Rematch ${esc(g.name)}</button>`;
+  if(g.newsFinal||g.newsRound)primary=`<button class="btn" onclick="openDuel('${(g.newsFinal||g.active).id}')">See the result</button>`;
+  else if(!g.active)primary=`<button class="btn" onclick="oppRematch(${i})">Rematch ${esc(g.name)}</button>`;
   else if(g.quiet&&g.kind!=='turn'){
     primary=`<button class="btn" onclick="restartScreen(${i})">Start over</button>`;
     note=`<p class="hint" style="margin-bottom:10px">No move in the current duel for ${idleText(g.idle)}. <a onclick="nudge()" style="cursor:pointer;text-decoration:underline">Send a nudge</a>, or start over.</p>`;
@@ -1300,30 +1342,27 @@ async function oppRematch(i){
 }
 
 // ---------- CHALLENGE / INVITE ----------
+// On the challenge page, in the list and in the search: one of two things can be done.
+function challengeBadge(g){return g&&friendState(g)!=='duel'?'<span class="badge wait">Continue</span>':'<span class="badge turn">Duel</span>';}
 async function challengeScreen(){
-  chBack=null;
+  chBack=null;screen.classList.remove('searching');
   topRight();spin();
-  const {data:duels}=await sb.from('duels').select('*').or(`a.eq.${me.id},b.eq.${me.id}`).order('updated_at',{ascending:false});
-  const all=duels||[];const seen=new Set();recentOpps=[];
-  all.forEach(d=>{const meA=d.a===me.id,oid=meA?d.b:d.a,oname=meA?d.b_name:d.a_name;if(seen.has(oid))return;seen.add(oid);
-    let w=0,l=0,n=0,active=false;all.forEach(x=>{const xa=x.a===me.id,xoid=xa?x.b:x.a;if(xoid!==oid)return;if(x.status!=='finished'){active=true;return;}if(x.winner||!endedEarly(x))n++;if(x.winner===me.id)w++;else if(x.winner)l++;});
-    recentOpps.push({id:oid,name:oname,w,l,n,active});});
-  const oppHtml=recentOpps.map((o,i)=>`<div class="duel-row" onclick="challengeOpponent(${i})">${spine(o.name)}
-    <div class="meta"><div class="t">${esc(o.name)}</div><div class="s">${recordText(o.n,o.w,o.l,o.active)}</div></div><span class="badge turn">Duel</span></div>`).join('');
-  // The link comes first: it is how someone who doesn't play yet gets in. A link stays
-  // valid, so the last one can be sent again without answering three new questions.
-  const last=lastLink();
+  await buildOpp();
+  // This page has one purpose, starting a new duel, and no words beyond its controls: search
+  // for a player (results right under the field), all friends, and the invite link for anyone
+  // who is not here yet, where every page has its main button. A friend can be challenged
+  // ("Duel", these come first) or has something open already: "Continue" leads right there.
+  const open=g=>friendState(g)!=='duel',all=[...OPP.filter(g=>!open(g)),...OPP.filter(open)],last=lastLink();
   screen.innerHTML=`<div class="mt"><h2>Challenge a friend</h2></div>
-    <div class="section-t">Invite with a link</div>
-    <p class="sub" style="margin-bottom:12px">${last?`Your link still works. Whoever opens it guesses your ${ROUND_Q} answers, with or without an account.`:`You answer ${ROUND_Q} questions about yourself and get a link to send. Whoever opens it guesses your answers, with or without an account.`}</p>
-    ${last?`<button class="btn" id="againBtn">Send my link again</button>
-      <p class="hint"><a onclick="setupLink()" style="cursor:pointer;text-decoration:underline">Make a new link with new questions</a></p>`
+    <div class="search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      <input class="field" id="usearch" type="search" placeholder="Search by username" aria-label="Search by username" oninput="searchUsers(this.value)" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div id="uresults"></div>
+    <div id="ufriends">${all.map(g=>`<div class="duel-row" onclick="friendGo('${g.oid}')">${spine(g.name)}
+      <div class="meta"><div class="t">${esc(g.name)}</div><div class="s">${historyText(g)}</div></div>${challengeBadge(g)}</div>`).join('')}</div>
+    <div class="footer-btn stack">${last?`<button class="btn" id="againBtn">Send my invite link</button>
+      <p class="hint" style="margin:-2px 0 2px"><a onclick="setupLink()" style="cursor:pointer;text-decoration:underline">Make a new one</a></p>`
       :`<button class="btn" onclick="setupLink()">Create my invite link</button>`}
-    <div class="section-t" style="margin-top:26px">Someone who already plays</div>
-    ${oppHtml}
-    <input class="field" id="usearch" placeholder="Find someone by username" oninput="searchUsers(this.value)" autocomplete="off">
-    <div id="uresults" class="mt"></div>
-    <div class="footer-btn"><button class="btn ghost" onclick="goHome()">Back</button></div>`;
+      <button class="btn ghost" onclick="goHome()">Back</button></div>`;
   if(last)document.getElementById('againBtn').onclick=()=>shareLink(last);
 }
 function linkKey(){return 'dq_link_'+me.id;}
@@ -1332,16 +1371,17 @@ function shareLink(link){const t=`I answered ${ROUND_Q} questions about myself. 
 let USEARCH=[],_searchT=null,SU=null;
 async function searchUsers(term){
   term=(term||'').trim();const box=document.getElementById('uresults');if(!box)return;
+  screen.classList.toggle('searching',term.length>1&&!!document.getElementById('ufriends'));
+  clearTimeout(_searchT); // first, so a search still waiting can never fill a field that was cleared
   if(term.length<2){box.innerHTML='';return;}
-  clearTimeout(_searchT);
   _searchT=setTimeout(async()=>{
     const {data}=await sb.from('profiles').select('id,username').ilike('username','%'+term+'%').neq('id',me.id).limit(8);
     USEARCH=data||[];
-    const box2=document.getElementById('uresults'); if(!box2)return;
-    box2.innerHTML=USEARCH.length?USEARCH.map((u,i)=>`<div class="duel-row" onclick="challengeByProfile(${i})">${spine(u.username)}<div class="meta"><div class="t">${esc(u.username)}</div></div><span class="badge turn">Duel</span></div>`).join(''):'<p class="sub">No one found with that name.</p>';
+    const box2=document.getElementById('uresults'),now=document.getElementById('usearch'); if(!box2||!now||now.value.trim()!==term)return; // typed on meanwhile
+    box2.innerHTML=USEARCH.length?USEARCH.map((u,i)=>`<div class="duel-row" onclick="challengeByProfile(${i})">${spine(u.username)}<div class="meta"><div class="t">${esc(u.username)}</div></div>${challengeBadge(OPP.find(g=>g.oid===u.id))}</div>`).join(''):'<p class="sub">No one found with that name.</p>';
   },250);
 }
-function challengeByProfile(i){const u=USEARCH[i];if(u)challengePick({id:u.id,username:u.username});}
+function challengeByProfile(i){const u=USEARCH[i];if(!u)return;if(OPP.some(g=>g.oid===u.id))return friendGo(u.id);challengePick({id:u.id,username:u.username});}
 // Picking a person does not create anything yet. A running duel with them simply opens;
 // otherwise one screen says what is about to start, and the duel is created on "Start".
 // (A duel cannot be deleted, and it shows up on the other person's home screen at once.)
@@ -1379,7 +1419,6 @@ function linkReady(){const link=linkFor({id:me.id,n:me.username,q:SU.ids,a:SU.an
     <div class="linkbox mt">${esc(link)}</div>
     <div class="footer-btn stack"><button class="btn" id="shareBtn2">Share link</button><button class="btn ghost" onclick="goHome()">Done</button></div>`;
   document.getElementById('shareBtn2').onclick=()=>shareLink(link);}
-function challengeOpponent(i){const o=recentOpps[i];if(o)challengePick({id:o.id,username:o.name});}
 // There is no warm-up phase. Every question has to be one whose answer you want to see,
 // and every round is built the same way: it opens on an everyday question friends
 // recognise each other in (level 1), and it ends on its strongest one, right before the
@@ -2188,8 +2227,9 @@ async function finishByWins(){const patch={status:'finished',winner:D.wins_a>D.w
 async function duelResult(){
   spin();const {data:rounds}=await sb.from('rounds').select('*').eq('duel_id',D.id).order('round_no');RND=canonRounds(rounds);
   const myW=myRole==='a'?D.wins_a:D.wins_b,opW=myRole==='a'?D.wins_b:D.wins_a,iWon=D.winner===me.id,tie=!D.winner;
-  const {data:all}=await sb.from('duels').select('*').or(`and(a.eq.${me.id},b.eq.${oppId}),and(a.eq.${oppId},b.eq.${me.id})`).eq('status','finished');
-  let h2hMe=0,h2hOp=0,h2hDr=0;(all||[]).forEach(d=>{if(d.winner===me.id)h2hMe++;else if(d.winner===oppId)h2hOp++;else if(!endedEarly(d))h2hDr++;});
+  const {data:all}=await sb.from('duels').select('*').or(`and(a.eq.${me.id},b.eq.${oppId}),and(a.eq.${oppId},b.eq.${me.id})`);
+  const running=(all||[]).some(d=>d.status==='active');
+  let h2hMe=0,h2hOp=0,h2hDr=0;(all||[]).forEach(d=>{if(d.status!=='finished')return;if(d.winner===me.id)h2hMe++;else if(d.winner===oppId)h2hOp++;else if(!endedEarly(d))h2hDr++;});
   let ov='';RND.forEach(r=>{if(r.a_correct==null)return;
     const rMy=myRole==='a'?r.a_correct:r.b_correct,rOp=myRole==='a'?r.b_correct:r.a_correct;
     const res=r.winner===me.id?'Won':r.winner?'Lost':'Tied';
@@ -2201,7 +2241,7 @@ async function duelResult(){
     <h2>${early?'Ended early':tie?'Draw!':iWon?'You win!':esc(oppName)+' wins'}</h2>
     <p class="sub">${early?'':tie?`${myW} rounds each<br>`:`${Math.max(myW,opW)} round${Math.max(myW,opW)>1?'s':''} to ${Math.min(myW,opW)}<br>`}${recordText(h2hMe+h2hOp+h2hDr,h2hMe,h2hOp,false,esc(oppName))}</p></div>
     ${ov||'<p class="sub center" style="margin-top:14px">No round was finished in this duel.</p>'}
-    <div class="footer-btn stack"><button class="btn" onclick="rematch()">Rematch ${esc(oppName)}</button>
+    <div class="footer-btn stack"><button class="btn" onclick="rematch()">${running?'Go to your next duel':`Rematch ${esc(oppName)}`}</button>
       <button class="btn ghost" onclick="backToOpponent()">Back</button></div>`;
 }
 async function rematch(){const {data:ex}=await sb.from('duels').select('id').or(`and(a.eq.${me.id},b.eq.${oppId}),and(a.eq.${oppId},b.eq.${me.id})`).eq('status','active').order('updated_at',{ascending:false}).limit(1);if(ex&&ex.length)return openDuel(ex[0].id);await createDuelWith({id:oppId,username:oppName},D.spicy!==false,true);}
@@ -2216,15 +2256,15 @@ const SCORE_NAME='DeepMatch';
 let LB=null;
 async function leaderboard(tab){
   topRight();spin();
-  await Promise.all([lbLoad(),buildOpp()]);LB.tab=['friends','twin'].includes(tab)?tab:'knows';lbRender();
+  await buildOpp();await lbLoad();LB.tab=['friends','twin'].includes(tab)?tab:'knows';lbRender();
 }
 async function lbLoad(){
-  const {data:duels}=await sb.from('duels').select('id,a,b,a_name,b_name').or(`a.eq.${me.id},b.eq.${me.id}`);
+  const {data:duels}=await sb.from('duels').select('id,a,b,a_name,b_name,status').or(`a.eq.${me.id},b.eq.${me.id}`);
   const ids=(duels||[]).map(d=>d.id);const dById=Object.fromEntries((duels||[]).map(d=>[d.id,d]));
   const acc={},tw={},my={};
   if(ids.length){const {data:rsAll}=await sb.from('rounds').select('*').in('duel_id',ids);
     const perDuel={};(rsAll||[]).forEach(r=>{(perDuel[r.duel_id]=perDuel[r.duel_id]||[]).push(r);});
-    Object.values(perDuel).flatMap(canonRounds).forEach(r=>{const d=dById[r.duel_id];if(!d)return;const meA=d.a===me.id,oid=meA?d.b:d.a,opName=meA?d.b_name:d.a_name;
+    Object.entries(perDuel).flatMap(([id,rs])=>dById[id]?shownRounds(canonRounds(rs),dById[id]):[]).forEach(r=>{const d=dById[r.duel_id];const meA=d.a===me.id,oid=meA?d.b:d.a,opName=meA?d.b_name:d.a_name;
       const opGuess=meA?r.b_guesses:r.a_guesses,mySelf=meA?r.a_self:r.b_self,opSelf=meA?r.b_self:r.a_self;
       if(r.a_correct!=null&&mySelf&&opSelf){const t=tw[oid]=tw[oid]||{name:opName,mine:{},theirs:{}};
         r.question_ids.forEach((qid,i)=>{if(QBYID[qid]&&mySelf[i]!=null&&opSelf[i]!=null){t.mine[qid]=mySelf[i];t.theirs[qid]=opSelf[i];}});}
@@ -2242,7 +2282,6 @@ function lbTab(t){if(!LB)return;LB.tab=t;lbRender();}
 // Opens a friend's page from one of the lists; "Back" there returns to the same list.
 let oppFrom=null;
 let chBack=null;
-function friendDuel(oid){const g=OPP.find(g=>g.oid===oid);if(!g)return;chBack='friends';challengePick({id:g.oid,username:g.name});}
 function openFriend(oid,tab){const i=OPP.findIndex(g=>g.oid===oid);if(i<0)return;oppFrom=tab;opponentScreen(i);}
 function lbRender(){
   const tab=LB.tab,rows=tab==='twin'?LB.twin:LB.knows;
@@ -2252,10 +2291,9 @@ function lbRender(){
     const fr=[...OPP].sort((a,b)=>b.duels.length-a.duels.length);
     // The row opens the friend's page; the button on the right does the one thing that is
     // possible with this friend right now: play, or start a new duel.
-    body=fr.length?fr.map(g=>{const n=finishedCount(g);
-      const act=!g.active?`<button class="badge turn rowbtn" onclick="event.stopPropagation();friendDuel('${g.oid}')">Duel</button>`
-        :g.kind==='turn'?`<button class="badge turn rowbtn" onclick="event.stopPropagation();openDuel('${g.active.id}')">Play</button>`:'<span class="badge wait">Waiting</span>';
-      return `<div class="duel-row" onclick="openFriend('${g.oid}','friends')">${spine(g.name)}<div class="meta"><div class="t">${esc(g.name)}</div><div class="s">${recordText(n,g.w,g.l,g.active)}</div></div>${act}</div>`;}).join('')
+    body=fr.length?fr.map(g=>{const st=friendState(g);
+      const act=st==='wait'?'<span class="badge wait">Waiting</span>':`<button class="badge turn rowbtn" onclick="event.stopPropagation();friendGo('${g.oid}','friends')">${FRIEND_LABEL[st]}</button>`;
+      return `<div class="duel-row" onclick="openFriend('${g.oid}','friends')">${spine(g.name)}<div class="meta"><div class="t">${esc(g.name)}</div><div class="s">${historyText(g)}</div></div>${act}</div>`;}).join('')
       :'<p class="sub center">No friends here yet. Challenge someone to get started.</p>';
   }else{
     line=tab==='twin'?'How alike you and each friend answer.':'How well each friend guesses your answers.';
