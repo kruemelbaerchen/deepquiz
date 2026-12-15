@@ -342,17 +342,22 @@
   .sslide.sl.done .sld-num,.sslide.sl.done .qbody>.btn,.sslide.sl.done .scale-cap{display:none;}
   .sslide.sl.done .sld{pointer-events:none;}
   .sslide.sl.done .qbody{flex:0 0 auto;}
-  .sslide .bridge{display:none; margin-top:10px; font-size:14px; color:var(--muted); align-items:center; gap:10px; flex-wrap:wrap;}
-  .sslide.done .bridge.on{display:flex; animation:rise .3s ease-out .9s both;}
-  .bridge>span{flex-basis:100%;}
-  .bridge .chal{font:inherit; font-weight:700; font-size:13px; padding:6px 12px; border-radius:99px; border:1.5px solid var(--text); background:transparent; color:var(--text); cursor:pointer;}
-  .bridge .else{margin-left:4px; color:var(--text); font-weight:600; font-size:13px; text-decoration:underline; text-decoration-color:var(--soft); text-underline-offset:3px; cursor:pointer;}
+  .sslide .frs{display:none; margin-top:clamp(10px,2vh,16px);} .sslide.done .frs{display:block; animation:rise .3s ease-out .9s both;}
+  /* "What would they say?": one slim row in the colour of the Friends tile, the friends' own
+     colours in front (as on their duel rows), the action in red as everywhere */
+  .askrow{display:flex; align-items:center; gap:12px; background:#FBE0C3; border-radius:99px; padding:10px 10px 10px 12px; cursor:pointer; transition:transform .1s;}
+  .askrow:active{transform:scale(.98);}
+  .sheetnote{font-size:13px; color:var(--muted); margin:-4px 0 10px;}
+  .askrow .meta{flex:1; min-width:0;}
+  .askrow .t{font-weight:700; font-size:14px;}
+  .askrow .s{font-size:12.5px; color:#4A463E; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .askrow .badge{padding:7px 14px; font-size:13px;}
+  .pile{display:flex; flex-shrink:0;} .pile i{width:26px; height:26px; border-radius:50%; border:2px solid #FBE0C3; margin-left:-9px;} .pile i:first-child{margin-left:0;}
   .sfoot{display:flex; align-items:center; gap:8px; min-height:34px; font-size:12px; color:var(--muted);}
   .sfoot .sv,.sfoot .qvote{display:none;} .sslide.done .sfoot .sv{display:inline;} .sslide.done .sfoot .qvote{display:flex; margin:0;}
   .sfoot:has(.qvote:empty) .sv{display:none!important;}
-  .askbtn{margin-left:auto; display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:13px; font-weight:700; color:var(--text); background:var(--card); border:1.5px solid var(--text); border-radius:99px; padding:6px 12px 6px 10px; cursor:pointer;}
-  .askbtn svg{width:15px; height:15px;}
-  .sslide .swipe{position:absolute; left:0; right:0; bottom:58px; text-align:center; font-size:13px; color:var(--muted); opacity:0; pointer-events:none;}
+  .sfoot .qshare{margin-left:auto;}
+  .sslide .swipe{margin:10px 0 6px; text-align:center; font-size:13px; color:var(--muted); opacity:0; pointer-events:none;}
   .sslide.done .swipe.on{animation:swipein .4s ease-out 1.3s both, bob 1.6s ease-in-out 1.7s infinite;}
   @keyframes swipein{from{opacity:0;} to{opacity:1;}}
   @keyframes bob{0%,100%{transform:translateY(0);} 50%{transform:translateY(-5px);}}
@@ -1278,7 +1283,7 @@ async function backToOpponent(){
 // the spot (no reload, no jump). For duels where there is nothing to do the choice is
 // remembered. "New results" and "Your turn" are what brings a player back, so they open again
 // with every start of the app and whenever something new has come in.
-const FOLD={news:true,turn:true,waiting:true,quiet:false},FOLDN={news:0,turn:0};
+const FOLD={news:true,turn:true,waiting:false,quiet:false},FOLDN={news:0,turn:0};
 try{const f=JSON.parse(localStorage.getItem('dq_fold')||'{}');for(const k of ['waiting','quiet'])if(k in f)FOLD[k]=!!f[k];}catch(e){}
 function foldNews(key,n){if(n>FOLDN[key])FOLD[key]=true;FOLDN[key]=n;}
 function foldHTML(key,title,rows){
@@ -2589,7 +2594,8 @@ function soloOrder(){
 // an answer answers it and opens the result; a scale question opens on its slider.
 function soloCardHTML(label){
   if(!STATS||!SOLO_IDS)return '';
-  const q=soloOrder()[0];if(!q)return '';
+  // a choice question when there is one: it can be answered right here with one tap
+  const o=soloOrder(),q=o.find(x=>x.fmt!=='slider')||o[0];if(!q)return '';
   const head=`<div class="k">About you${q.lvl===4?' · Spicy':''}</div><div class="t">${esc(q.label)}</div>`;
   if(q.fmt==='slider')return `<div class="section-t">${label}</div><div class="solorow solo1" onclick="soloOpen('${q.id}')"><div class="meta">${head}<div class="s">See where everyone stands</div></div><span class="badge solo-go">Answer</span></div>`;
   return `<div class="section-t">${label}</div><div class="solobox"><div class="solorow"><div class="meta">${head}</div></div>
@@ -2615,10 +2621,10 @@ function soloSlide(k){const q=SOLO.list[k];
     <div class="qtext">${esc(q.label)}</div>
     <div class="big"><b></b><span></span></div>
     <div class="qbody">${soloInput(q,k)}</div>
-    <div class="bridge"></div>
+    <div class="frs" id="sfr${k}"></div>
     <div class="qsp b"></div>
     <div class="swipe">Swipe up for the next question</div>
-    <div class="sfoot"><span class="sv">Good question?</span><span class="qvote" data-q="${q.id}">${VOTES.ready?voteHTML(q.id):''}</span><button class="askbtn" onclick="askSheet('${q.id}')">${SHARE_ICON}Ask a friend</button></div>
+    <div class="sfoot"><span class="sv">Good question?</span><span class="qvote" data-q="${q.id}">${VOTES.ready?voteHTML(q.id):''}</span></div>
   </section>`;}
 function soloInput(q,k){
   const o=(t,i)=>`<button class="opt" data-i="${i}" onclick="soloPick(${k},${i})"><span class="lab">${esc(t)}<span class="you">YOU</span></span><span class="pc"></span></button>`;
@@ -2651,7 +2657,7 @@ function soloMore(){const f=document.getElementById('sfeed');if(!f||!SOLO)return
     <p class="sub mt">New questions are added from time to time. Until then: who knows you best?</p>
     <button class="btn homebtn" onclick="challengeScreen()">Challenge a friend</button></section>`;
   f.insertAdjacentHTML('beforeend',h);soloSize();}
-function soloSize(){const f=document.getElementById('sfeed');if(!f)return;const h=f.clientHeight;f.querySelectorAll('.sslide').forEach(s=>s.style.height=h+'px');}
+function soloSize(){const f=document.getElementById('sfeed');if(!f)return;const h=f.clientHeight;f.querySelectorAll('.sslide').forEach(s=>s.style.minHeight=h+'px');}
 window.addEventListener('resize',soloSize);
 function soloScroll(){const f=document.getElementById('sfeed');if(!f||!SOLO)return;
   if(f.scrollTop>SOLO.lastTop+f.clientHeight*.6){SOLO.swipes++;SOLO.lastTop=f.scrollTop;}
@@ -2677,10 +2683,26 @@ function soloShow(k,v){const q=SOLO.list[k],sl=document.getElementById('ss'+k),s
   if(!sc)sl.querySelectorAll('.opt').forEach((o,i)=>{if(i===v)o.classList.add('mine');const pc=o.querySelector('.pc');pc.textContent='0%';soloCount(pc,Math.round(100*all[i]/n),750,i*70);});
   sl.classList.add('done');
   if(SOLO.swipes<2&&k<SOLO.list.length-1)sl.querySelector('.swipe').classList.add('on');
-  // A rare answer is the moment to ask a friend: would they have guessed it?
-  if(n>=4&&s/n<.15)Promise.resolve(SOLO.fr||SOLO.frP).then(()=>{const g=askSuggest(q);if(!g||!sl.isConnected)return;
-    const b=sl.querySelector('.bridge');b.innerHTML=`<span>Would ${esc(g.name)} have guessed that?</span><button class="chal" onclick="askFriend('${q.id}','${g.oid}')">Ask ${esc(g.name)}</button><a class="else" onclick="askSheet('${q.id}')">Someone else</a>`;b.classList.add('on');});
+  Promise.resolve(SOLO.fr||SOLO.frP).then(()=>soloFriends(k));
 }
+// Under every result, one row: "What would they say?" with the friends who can get this
+// question (best friend first). A tap opens the list to ask one of them. Their answers are
+// never shown (invariant S1). Without such friends: invite someone new, this question first.
+function soloFriends(k){const sl=document.getElementById('ss'+k),q=SOLO&&SOLO.list[k];if(!sl||!q||!SOLO.fr)return;
+  const L=friendsFor(q),can=L.filter(x=>!x.s.asked).map(x=>x.g.name),asked=L.filter(x=>x.s.asked).map(x=>x.g.name);
+  const pile=n=>`<span class="pile">${n.slice(0,3).map(x=>`<i style="background:hsl(${hueFor(x)} 62% 46%)"></i>`).join('')}</span>`;
+  const row=(n,t,sub,badge,on)=>`<div class="askrow" onclick="${on}">${n.length?pile(n):''}<div class="meta"><div class="t">${t}</div><div class="s">${esc(sub)}</div></div>${badge?`<span class="badge turn">${badge}</span>`:''}</div>`;
+  const el=document.getElementById('sfr'+k);
+  if(!L.length){el.innerHTML=q.lvl<4?row([],'Who would guess this?','Invite a friend, this question first','Invite',`setupLink('${q.id}')`):'';return;}
+  el.innerHTML=asked.length
+    ?row(asked,`${esc(asked.join(' and '))} ${asked.length>1?'get':'gets'} it next round`,can.length?'Ask someone else too':'Everyone is asked',can.length?'Ask':'',`askSheet('${q.id}')`)
+    :row(can,'What would they say?',can.length>3?can.slice(0,3).join(', ')+', '+(can.length-3)+' more':can.join(', '),'Ask',`askSheet('${q.id}')`);}
+// Friends who can get this question, the one who knows you best first.
+function friendsFor(q){const lb=LB&&LB.uid===me.id?LB.knows.map(x=>x[3]):[];
+  return [...new Set([...lb,...OPP.map(g=>g.oid)])].map(o=>OPP.find(g=>g.oid===o)).filter(Boolean).map(g=>({g,s:askState(g,q)})).filter(x=>!x.s.off);}
+function friendRow(q,{g,s}){
+  if(s.asked)return `<div class="duel-row">${spine(g.name)}<div class="meta"><div class="t">${esc(g.name)}</div><div class="s">In your next round</div></div><span class="badge wait">Asked</span></div>`;
+  return `<div class="duel-row" onclick="askFriend('${q.id}','${g.oid}')">${spine(g.name)}<div class="meta"><div class="t">${esc(g.name)}</div>${s.sub?`<div class="s">${s.sub}</div>`:''}</div><span class="badge turn">Ask</span></div>`;}
 
 // ---- Ask a friend ------------------------------------------------------------------------
 // A question from Solo comes first in the next round with a friend, or starts a duel with it
@@ -2699,24 +2721,17 @@ async function friendsLoad(){
 function askState(g,q){const F=SOLO.fr;
   if(F.P[g.oid]&&F.P[g.oid].has(q.id))return {off:'You’ve had this one together'};
   if(q.lvl===4&&g.active&&g.active.spicy===false)return {off:'Spicy is off in your duel'};
-  if(F.W[g.oid]===q.id)return {asked:true,sub:'Comes up in your next round'};
-  if(!g.active)return {sub:'Starts a new duel, this question first'};
-  return {sub:F.W[g.oid]?'Comes up in your next round, instead of your last pick':'Comes up in your next round'};}
-// Whom to suggest: the friend who knows you best and can still be asked this question.
-function askSuggest(q){if(!SOLO||!SOLO.fr)return null;
-  const lb=LB&&LB.uid===me.id?LB.knows.map(x=>x[3]):[];
-  const order=[...lb.map(o=>OPP.find(g=>g.oid===o)).filter(Boolean),...OPP];
-  return order.find(g=>{const s=askState(g,q);return !s.off&&!s.asked;})||null;}
+  if(F.W[g.oid]===q.id)return {asked:true};
+  if(!g.active)return {sub:'Starts a new duel'};
+  return {sub:F.W[g.oid]?'Instead of your last pick':''};}
 async function askSheet(qid){const q=QBYID[qid];if(!q||!SOLO)return;closeSheet();
   const F=SOLO.fr||await SOLO.frP;if(!SOLO)return;
-  const rows=F?OPP.map(g=>{const s=askState(g,q),tap=!s.off&&!s.asked;
-    return `<div class="duel-row${s.off?' off':''}"${tap?` onclick="askFriend('${qid}','${g.oid}')"`:''}>${spine(g.name)}<div class="meta"><div class="t">${esc(g.name)}</div><div class="s">${s.off||s.sub}</div></div>${s.off?'':s.asked?'<span class="badge wait">Asked</span>':'<span class="badge turn">Ask</span>'}</div>`;}).join(''):'';
+  const rows=F?friendsFor(q).map(x=>friendRow(q,x)).join(''):'';
   const ph=screen.parentElement;
   ph.insertAdjacentHTML('beforeend',`<div class="shade" id="shade" onclick="closeSheet()"></div><div class="sheet" id="sheet" role="dialog" aria-label="Ask a friend">
     <div class="grab"></div><div class="sq">${esc(q.label)}</div>
-    ${rows?`<div class="section-t">Ask a friend</div>${rows}`:''}
-    <div class="stack">${q.lvl<4?`<button class="btn secondary" onclick="closeSheet();setupLink('${qid}')">Invite someone new</button>`:''}
-    <button class="btn ghost" onclick="closeSheet();shareQuestion('${qid}')">Share elsewhere</button></div></div>`);
+    ${rows?`<div class="section-t">Ask a friend</div><p class="sheetnote">It comes first in your next round together.</p>${rows}`:''}
+    ${q.lvl<4?`<div class="stack"><button class="btn secondary" onclick="closeSheet();setupLink('${qid}')">Invite someone new</button></div>`:''}</div>`);
   requestAnimationFrame(()=>{const s=document.getElementById('sheet'),d=document.getElementById('shade');if(s){s.classList.add('on');d.classList.add('on');}});
 }
 function closeSheet(){['sheet','shade'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove();});}
@@ -2725,7 +2740,7 @@ async function askFriend(qid,oid){const g=OPP.find(x=>x.oid===oid),q=QBYID[qid];
   const {error}=await sb.from('question_picks').insert({from_user:me.id,to_user:oid,question_id:qid});
   if(error){toast('Couldn’t ask. Try again.');return;}
   if(SOLO.fr)SOLO.fr.W[oid]=qid;
-  document.querySelectorAll('.bridge.on').forEach(b=>{if(b.innerHTML.includes(`'${qid}'`))b.classList.remove('on');});
+  SOLO.list.forEach((x,k)=>{if(x.id===qid)soloFriends(k);});
   if(g.active){toast(`${g.name} gets this question in your next round.`);return;}
   SOLO=null;duelBack='home';createDuelWith({id:oid,username:g.name},true,true);}
 // Picks waiting for this pair, usable in their next round: at most two (one per player).
