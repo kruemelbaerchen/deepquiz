@@ -292,6 +292,82 @@
      inset at all, start the logo 40px below it; with no inset this stays at 16px. */
   .topbar{padding-top:max(16px, calc(env(safe-area-inset-top) + min(40px, env(safe-area-inset-top) * 100)));}
   .screen{padding-bottom:max(22px, env(safe-area-inset-bottom));}
+  /* ---------- Home: the main button, and the way into Solo ---------- */
+  .btn.homebtn{background:var(--accent); border-color:var(--accent); color:#fff; min-height:44px; padding:0 16px; margin:12px 0 10px;}
+  .solobox{background:var(--card); border:1.5px solid var(--text); border-radius:8px; padding:10px 0 10px;}
+  .solorow .meta{flex:1; min-width:0;}
+  .solorow.solo1{display:flex; align-items:center; gap:12px; background:var(--card); border:1.5px solid var(--line); border-radius:8px; padding:12px 14px; margin-bottom:10px; cursor:pointer;}
+  .solorow .s{font-size:13px; color:var(--muted); margin-top:2px;}
+  .solobox .solorow{padding:0 14px 6px;}
+  .solorow .k{font-family:var(--head); font-weight:800; font-size:13px; color:var(--blue); margin-bottom:2px;}
+  .solorow .t{font-family:var(--head); font-weight:800; font-size:16px; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .badge.solo-go{background:var(--blue); color:#fff; border-color:var(--blue);}
+  .chips{display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:0 12px;}
+  .chips button:last-child:nth-child(odd){grid-column:1/-1;}
+  .chips button{font-family:var(--head); font-weight:700; font-size:14px; line-height:1.2; padding:6px 8px; min-height:40px; border-radius:8px; text-align:center; border:1.5px solid var(--line); background:var(--paper); color:var(--text); cursor:pointer;}
+  .chips button:active{background:var(--me-bg); border-color:var(--blue);}
+  .chiphint{font-size:12.5px; color:var(--muted); padding:8px 12px 0;}
+  /* ---------- Solo: one question per screen, swipe up for the next ---------- */
+  .screen:has(>.solofeed){padding:0; overflow:hidden;}
+  .solofeed{flex:1 1 0; min-height:0; overflow-y:auto; scroll-snap-type:y mandatory; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;}
+  .solofeed::-webkit-scrollbar{width:0;}
+  .sslide{scroll-snap-align:start; scroll-snap-stop:always; padding:0 22px 14px; display:flex; flex-direction:column; position:relative;}
+  .sslide .qsp.a{flex:4 0 0;} .sslide .qsp.b{flex:5 0 0;}
+  .sslide .qtext{margin-bottom:20px;}
+  .sslide .qlabel{display:flex; align-items:center; justify-content:space-between;}
+  .sslide .qlabel .pill{font-family:var(--body);}
+  .sslide.send{justify-content:center; text-align:center;}
+  .sp{display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--text); cursor:pointer;}
+  .sp input{width:16px; height:16px; margin:0; accent-color:var(--text);}
+  .sslide .opt{position:relative;}
+  .sslide .opt .lab{flex:1;}
+  .sslide .opt .pc{font-family:var(--head); font-weight:800; margin-left:10px; opacity:0; transition:opacity .3s .2s;}
+  .sslide .opt .you{display:none; font-family:var(--body); font-size:11px; font-weight:700; color:#fff; background:var(--blue); border-radius:99px; padding:2px 8px; margin-left:8px; vertical-align:2px;}
+  .sslide .options .opt{display:flex; align-items:center;}
+  .sslide .binary .opt{display:flex; flex-direction:column; align-items:center; justify-content:center;}
+  .sslide .binary .opt .pc{margin:4px 0 0; font-size:18px;}
+  .sslide.done .opt{cursor:default; pointer-events:none; background:var(--card); border-color:var(--soft); color:var(--text);}
+  .sslide.done .opt .pc{opacity:1;}
+  .sslide.done .opt.mine{border-color:var(--blue); box-shadow:inset 0 0 0 1px var(--blue); animation:tapd .35s ease-out;}
+  .sslide.done .opt.mine .pc{color:var(--blue); font-size:1.25em;}
+  .sslide.done .opt.mine .you{display:inline;}
+  .sslide.done .binary .opt.mine .you{display:table; margin:6px auto 0;}
+  .sslide.done .options{gap:7px;} .sslide.done .options .opt{min-height:44px; padding:9px 14px; font-size:16px;}
+  .sslide.done .binary .opt{padding:16px 12px;}
+  @keyframes tapd{0%{transform:scale(.97);}60%{transform:scale(1.015);}100%{transform:none;}}
+  .sslide .big{display:none; text-align:center; margin:2px 0 14px;}
+  .sslide .big b{font-family:var(--head); font-weight:800; font-size:84px; line-height:.95; letter-spacing:-2px; color:var(--blue); display:block;}
+  .sslide .big span{font-family:var(--head); font-weight:700; font-size:17px;}
+  .sslide.done .big{display:block; animation:rise .35s ease-out both;}
+  .sslide.sl.done .sld-num,.sslide.sl.done .qbody>.btn,.sslide.sl.done .scale-cap{display:none;}
+  .sslide.sl.done .sld{pointer-events:none;}
+  .sslide.sl.done .qbody{flex:0 0 auto;}
+  .sslide .bridge{display:none; margin-top:10px; font-size:14px; color:var(--muted); align-items:center; gap:10px; flex-wrap:wrap;}
+  .sslide.done .bridge.on{display:flex; animation:rise .3s ease-out .9s both;}
+  .bridge>span{flex-basis:100%;}
+  .bridge .chal{font:inherit; font-weight:700; font-size:13px; padding:6px 12px; border-radius:99px; border:1.5px solid var(--text); background:transparent; color:var(--text); cursor:pointer;}
+  .bridge .else{margin-left:4px; color:var(--text); font-weight:600; font-size:13px; text-decoration:underline; text-decoration-color:var(--soft); text-underline-offset:3px; cursor:pointer;}
+  .sfoot{display:flex; align-items:center; gap:8px; min-height:34px; font-size:12px; color:var(--muted);}
+  .sfoot .sv,.sfoot .qvote{display:none;} .sslide.done .sfoot .sv{display:inline;} .sslide.done .sfoot .qvote{display:flex; margin:0;}
+  .sfoot:has(.qvote:empty) .sv{display:none!important;}
+  .askbtn{margin-left:auto; display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:13px; font-weight:700; color:var(--text); background:var(--card); border:1.5px solid var(--text); border-radius:99px; padding:6px 12px 6px 10px; cursor:pointer;}
+  .askbtn svg{width:15px; height:15px;}
+  .sslide .swipe{position:absolute; left:0; right:0; bottom:58px; text-align:center; font-size:13px; color:var(--muted); opacity:0; pointer-events:none;}
+  .sslide.done .swipe.on{animation:swipein .4s ease-out 1.3s both, bob 1.6s ease-in-out 1.7s infinite;}
+  @keyframes swipein{from{opacity:0;} to{opacity:1;}}
+  @keyframes bob{0%,100%{transform:translateY(0);} 50%{transform:translateY(-5px);}}
+  @media (prefers-reduced-motion:reduce){ .sslide.done .swipe.on{animation:swipein .4s ease-out 1.3s both;} }
+  /* ---------- Ask a friend: a sheet slides up from the share button ---------- */
+  .shade{position:absolute; inset:0; background:rgba(27,27,27,.35); opacity:0; transition:opacity .2s; z-index:20;}
+  .shade.on{opacity:1;}
+  .sheet{position:absolute; left:0; right:0; bottom:0; background:var(--paper); border-radius:16px 16px 0 0; padding:10px 22px max(24px, env(safe-area-inset-bottom)); transform:translateY(105%); transition:transform .3s cubic-bezier(.2,.8,.2,1); z-index:21; max-height:88%; overflow-y:auto;}
+  .sheet.on{transform:none;}
+  .sheet .grab{width:40px; height:5px; border-radius:99px; background:var(--soft); margin:0 auto 14px;}
+  .sheet .sq{font-family:var(--head); font-weight:800; font-size:19px; line-height:1.2;}
+  .sheet .stack{display:flex; flex-direction:column; gap:10px; margin-top:16px;}
+  .duel-row.off{opacity:.45; cursor:default;}
+  .pickline{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--text); margin-bottom:10px;}
+  .pickline .spine{width:5px; height:18px; border-radius:99px; flex:0 0 auto;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 </head>
@@ -335,12 +411,12 @@ const Q=[
   {id:'d4',lvl:3,fmt:'slider',label:'How much does death scare you?',poles:['Not at all','A lot']},
   {id:'d5',lvl:3,fmt:'mc',label:'What would you most regret NOT doing?',options:['Telling someone the truth','Taking a risk','Saying no more often','More time with someone'],retired:1},
   {id:'d6',lvl:3,fmt:'slider',label:'How seen do you feel by the people around you?',poles:['Barely','Completely']},
-  {id:'d7',lvl:3,fmt:'slider',label:'How much do you believe you deserve love, just as you are?',poles:['I must earn it','Unconditionally']},
+  {id:'d7',lvl:3,fmt:'slider',label:'How much do you believe you deserve love, just as you are?',poles:['I must earn it','Unconditionally'],retired:1},
   {id:'d8',lvl:3,fmt:'mc',label:'What drives you at the core?',options:['Recognition','Freedom','Security','Leaving a mark']},
   {id:'d9',lvl:3,fmt:'slider',label:'How easily do you cry?',poles:['Almost never','Very easily']},
   {id:'d10',lvl:3,fmt:'mc',label:'One year left to live. What changes first?',options:['My job','A relationship','My courage','Nothing, I live right']},
   {id:'s1',lvl:4,fmt:'binary',label:'Lights on or off?',options:['On','Off']},
-  {id:'s2',lvl:4,fmt:'binary',label:'Top or bottom?',options:['Top','Bottom']},
+  {id:'s2',lvl:4,fmt:'binary',label:'Top or bottom?',options:['Top','Bottom'],retired:1}, // read as a role among gay men by many; s107 asks the position, clear for everyone
   {id:'s3',lvl:4,fmt:'slider',label:'How adventurous in bed?',poles:['Classic','Anything goes']},
   {id:'s4',lvl:4,fmt:'slider',label:'How much do you separate sex from feelings?',poles:['Inseparable','Totally separate']},
   {id:'s5',lvl:4,fmt:'mc',label:'Biggest turn-on?',options:['Confidence','Humor','Physical closeness','Words / tension'],retired:1},
@@ -477,7 +553,7 @@ const Q=[
   {id:'p58',lvl:2,fmt:'slider',label:'How long do you hold grudges?',poles:['Forgotten by dinner','Lifetime archive']},
   {id:'p59',lvl:2,fmt:'slider',label:'Spender or saver?',poles:['Money flies','Every cent counts'],sides:['spender','saver']},
   {id:'p60',lvl:2,fmt:'slider',label:'How ambitious are you?',poles:['Comfort first','World domination']},
-  {id:'p61',lvl:2,fmt:'slider',label:'How well do you take criticism?',poles:['It wrecks me','Bring it on']},
+  {id:'p61',lvl:2,fmt:'slider',label:'How well do you take criticism?',poles:['It wrecks me','Bring it on'],retired:1},
   {id:'p62',lvl:2,fmt:'slider',label:'How much of a people-pleaser are you?',poles:['Not my problem','Can’t say no']},
   {id:'p63',lvl:2,fmt:'slider',label:'How decisive are you?',poles:['The menu takes me 20 minutes','Instant']},
   {id:'p64',lvl:2,fmt:'slider',label:'Routine or change?',poles:['Same day forever, please','Constant change'],sides:['routine','change']},
@@ -511,7 +587,7 @@ const Q=[
   {id:'d29',lvl:3,fmt:'binary',label:'Is your inner voice kind to you?',options:['Mostly kind','Mostly harsh']},
   {id:'d30',lvl:3,fmt:'binary',label:'Would you swap lives with someone you know?',options:['Yes, someone','No, I keep mine']},
   {id:'d31',lvl:3,fmt:'binary',label:'Inside, do you feel…',options:['Older than I am','Younger than I am']},
-  {id:'d32',lvl:3,fmt:'binary',label:'When you’re struggling, can people tell?',options:['They can tell','I hide it well']},
+  {id:'d32',lvl:3,fmt:'binary',label:'When you’re struggling, can people tell?',options:['They can tell','I hide it well'],retired:1},
   {id:'d33',lvl:3,fmt:'mc',label:'What do you need most right now?',options:['Rest','Closeness','Direction','An adventure']},
   {id:'d34',lvl:3,fmt:'mc',label:'The hardest emotion for you to show?',options:['Sadness','Fear','Anger','Needing help']},
   {id:'d35',lvl:3,fmt:'mc',label:'Your emotional armor?',options:['Humor','Distance','Staying busy','Being agreeable']},
@@ -549,7 +625,7 @@ const Q=[
   {id:'d67',lvl:3,fmt:'slider',label:'How afraid are you of commitment?',poles:['Not at all','Very']},
   {id:'d68',lvl:3,fmt:'slider',label:'How much have you changed in five years?',poles:['Same person','Unrecognizable']},
   {id:'d69',lvl:3,fmt:'slider',label:'How close have you come to burning out?',poles:['Never close','I’ve been there']},
-  {id:'d70',lvl:3,fmt:'slider',label:'How hard is it to forgive yourself?',poles:['Instantly','Almost never']},
+  {id:'d70',lvl:3,fmt:'slider',label:'How hard is it to forgive yourself?',poles:['Instantly','Almost never'],retired:1},
   {id:'d71',lvl:3,fmt:'slider',label:'How afraid are you of being a burden?',poles:['Never think about it','Constantly']},
   {id:'d72',lvl:3,fmt:'slider',label:'Silence with another person is…',poles:['Something to fill','Something to enjoy'],sides:['awkward','nice']},
   {id:'d73',lvl:3,fmt:'slider',label:'Your life so far: chosen or happened to you?',poles:['It happened to me','I chose it'],sides:['happened','chosen']},
@@ -600,12 +676,12 @@ const Q=[
   {id:'s55',lvl:4,fmt:'mc',label:'The hottest compliment?',options:['“You’re beautiful”','“You have no idea what you do to me”','“You’re mine tonight”','Silence, just the look']},
   {id:'s56',lvl:4,fmt:'slider',label:'How high is your sex drive lately?',poles:['Hibernating','Insatiable']},
   {id:'s57',lvl:4,fmt:'slider',label:'How loud are you in bed?',poles:['Silent','The neighbors know']},
-  {id:'s58',lvl:4,fmt:'slider',label:'Your fantasies: how far from vanilla?',poles:['Pretty vanilla','Deep end']},
+  {id:'s58',lvl:4,fmt:'slider',label:'Your fantasies: how far from vanilla?',poles:['Pretty vanilla','Deep end'],retired:1},
   {id:'s59',lvl:4,fmt:'slider',label:'How fast do you catch feelings after sex?',poles:['Never happens','Instantly']},
   {id:'s60',lvl:4,fmt:'slider',label:'How confident are you naked?',poles:['Lights off, please','Full confidence']},
   {id:'s61',lvl:4,fmt:'slider',label:'How important is kissing during sex?',poles:['Optional','Essential']},
   {id:'s62',lvl:4,fmt:'slider',label:'Right after: cuddles or space?',poles:['Give me space','Wrap around me'],sides:['space','cuddles'],retired:1},
-  {id:'s63',lvl:4,fmt:'slider',label:'How often do you think about sex?',poles:['Rarely','Constantly']},
+  {id:'s63',lvl:4,fmt:'slider',label:'How often do you think about sex?',poles:['Rarely','Constantly'],retired:1},
   {id:'s64',lvl:4,fmt:'slider',label:'Teasing: how much can you take?',poles:['Get to the point','Tease me forever']},
   {id:'s65',lvl:4,fmt:'slider',label:'How much do you flirt in public with a partner?',poles:['Keep it private','Anywhere, anytime'],retired:1},
   {id:'s66',lvl:4,fmt:'slider',label:'How open are you to new positions?',poles:['Greatest hits only','Try everything once'],retired:1},
@@ -644,6 +720,14 @@ const Q=[
   {id:'w98',lvl:1,fmt:'slider',label:'How hot is your shower?',poles:['Barely warm','Boiling'],retired:1},
   {id:'w99',lvl:1,fmt:'slider',label:'How often do you order the strangest thing on the menu?',poles:['Never','Every time'],retired:1},
   {id:'w100',lvl:1,fmt:'slider',label:'How many tabs are open on your phone?',poles:['Zero','Hundreds'],retired:1},
+  {id:'w101',lvl:1,fmt:'binary',pair:1,label:'Who of you two is more often late?'},
+  {id:'w102',lvl:1,fmt:'binary',pair:1,label:'Who of you two would survive longer on a desert island?'},
+  {id:'w103',lvl:1,fmt:'binary',pair:1,label:'Who of you two takes longer to get ready?'},
+  {id:'w104',lvl:1,fmt:'binary',pair:1,label:'Who of you two is the better cook?'},
+  {id:'w105',lvl:1,fmt:'binary',pair:1,label:'Who of you two would win a dance battle?'},
+  {id:'w106',lvl:1,fmt:'binary',pair:1,label:'Who of you two spends more time on their phone?'},
+  {id:'w107',lvl:1,fmt:'binary',pair:1,label:'Who of you two is the messier one?'},
+  {id:'w108',lvl:1,fmt:'binary',pair:1,label:'Who of you two would get famous first?'},
   // ---- pack 3: personal ----
   {id:'p77',lvl:2,fmt:'binary',label:'Are you a good judge of character?',options:['Yes','Not really'],retired:1},
   {id:'p78',lvl:2,fmt:'binary',label:'Someone cuts the queue in front of you.',options:['I say something','I let it go']},
@@ -653,7 +737,7 @@ const Q=[
   {id:'p82',lvl:2,fmt:'binary',label:'A friend’s partner is bad for them. You…',options:['Say it straight','Stay out of it']},
   {id:'p83',lvl:2,fmt:'binary',label:'Easier for you: forgive or forget?',options:['Forgive','Forget'],retired:1},
   {id:'p84',lvl:2,fmt:'binary',label:'Do you look up people you’ve lost touch with?',options:['Sometimes','Never']},
-  {id:'p85',lvl:2,fmt:'binary',label:'In your group you’re the one who…',options:['Plans it','Shows up']},
+  {id:'p85',lvl:2,fmt:'binary',label:'In your group you’re the one who…',options:['Plans it','Shows up'],retired:1},
   {id:'p86',lvl:2,fmt:'mc',label:'What makes you feel appreciated?',options:['Being thanked','Being asked for advice','Being included','Being remembered']},
   {id:'p87',lvl:2,fmt:'mc',label:'Your first reaction to criticism?',options:['Defend myself','Take notes','Go quiet','Ask for details']},
   {id:'p88',lvl:2,fmt:'mc',label:'200 unread messages in a group chat.',options:['Read every one','Skim it','Mute it','Leave the group']},
@@ -669,6 +753,14 @@ const Q=[
   {id:'p98',lvl:2,fmt:'slider',label:'How much do you say what you actually think?',poles:['I hold back','Always out loud']},
   {id:'p99',lvl:2,fmt:'slider',label:'How much does your mood show on your face?',poles:['Perfect poker face','Everyone knows instantly']},
   {id:'p100',lvl:2,fmt:'slider',label:'How much alone time do you need after a big social day?',poles:['None','A full day']},
+  {id:'p101',lvl:2,fmt:'binary',pair:1,label:'Who of you two apologizes first after a fight?'},
+  {id:'p102',lvl:2,fmt:'binary',pair:1,label:'Who of you two is more stubborn?'},
+  {id:'p103',lvl:2,fmt:'binary',pair:1,label:'Who of you two would keep a secret longer?'},
+  {id:'p104',lvl:2,fmt:'binary',pair:1,label:'Who of you two cares more about what others think?'},
+  {id:'p105',lvl:2,fmt:'binary',pair:1,label:'Who of you two is the better listener?'},
+  {id:'p106',lvl:2,fmt:'binary',pair:1,label:'Who of you two would win an argument?'},
+  {id:'p107',lvl:2,fmt:'binary',pair:1,label:'Who of you two is more likely to cancel plans last minute?'},
+  {id:'p108',lvl:2,fmt:'binary',pair:1,label:'Who of you two gets jealous more easily?'},
   // ---- pack 3: deep ----
   {id:'d77',lvl:3,fmt:'binary',label:'What takes more courage?',options:['Staying','Leaving']},
   {id:'d78',lvl:3,fmt:'binary',label:'Would you be a good parent?',options:['Yes','I worry about it'],retired:1},
@@ -693,7 +785,13 @@ const Q=[
   {id:'d97',lvl:3,fmt:'slider',label:'How much has love disappointed you?',poles:['Not at all','Deeply']},
   {id:'d98',lvl:3,fmt:'slider',label:'How clear is what you want in five years?',poles:['No idea','Crystal clear']},
   {id:'d99',lvl:3,fmt:'slider',label:'How much do you trust that things will work out?',poles:['Not at all','Completely'],retired:1},
-  {id:'d100',lvl:3,fmt:'slider',label:'How much of your daily life did you actually choose?',poles:['Almost none','Almost all of it']},
+  {id:'d100',lvl:3,fmt:'slider',label:'How much of your daily life did you actually choose?',poles:['Almost none','Almost all of it'],retired:1},
+  {id:'d101',lvl:3,fmt:'binary',pair:1,label:'Who of you two would reach out first after a long silence?'},
+  {id:'d102',lvl:3,fmt:'binary',pair:1,label:'Who of you two hides their feelings better?'},
+  {id:'d103',lvl:3,fmt:'binary',pair:1,label:'Who of you two is braver when it really counts?'},
+  {id:'d104',lvl:3,fmt:'binary',pair:1,label:'Who of you two will look back with fewer regrets?'},
+  {id:'d105',lvl:3,fmt:'binary',pair:1,label:'Who of you two would show up faster if the other needed help?'},
+  {id:'d106',lvl:3,fmt:'binary',pair:1,label:'Who of you two has changed more since you met?'},
   // ---- pack 3: spicy ----
   {id:'s77',lvl:4,fmt:'binary',label:'Would you say a fantasy out loud?',options:['Yes','Never']},
   {id:'s78',lvl:4,fmt:'binary',label:'Date someone your friends dislike?',options:['Yes','No']},
@@ -719,6 +817,13 @@ const Q=[
   {id:'s98',lvl:4,fmt:'slider',label:'How romantic are you when nobody’s watching?',poles:['Not at all','Hopeless romantic']},
   {id:'s99',lvl:4,fmt:'slider',label:'How much does their smell matter?',poles:['Barely','Enormously']},
   {id:'s100',lvl:4,fmt:'slider',label:'How often do you think about an ex?',poles:['Never','More than I admit']},
+  {id:'s101',lvl:4,fmt:'binary',pair:1,label:'Who of you two flirts more?'},
+  {id:'s102',lvl:4,fmt:'binary',pair:1,label:'Who of you two has the more chaotic love life?'},
+  {id:'s103',lvl:4,fmt:'binary',pair:1,label:'Who of you two would text an ex at 2am?'},
+  {id:'s104',lvl:4,fmt:'binary',pair:1,label:'Who of you two would kiss a stranger on a dare?'},
+  {id:'s105',lvl:4,fmt:'binary',pair:1,label:'Who of you two gets more attention on a night out?'},
+  {id:'s106',lvl:4,fmt:'binary',pair:1,label:'Who of you two falls in love faster?'},
+  {id:'s107',lvl:4,fmt:'binary',label:'In bed: on top or underneath?',options:['On top','Underneath']},
 ];
 const QBYID=Object.fromEntries(Q.map(q=>[q.id,q]));
 const ROUND_Q=3;
@@ -737,8 +842,8 @@ function rIn(n){return legacy(D)||n<=ROUNDS?`round ${n}`:'the decider';}
 // The questions a pair's very first round may draw from: quick to answer about yourself,
 // something a friend has a theory about, and worth a "wait, really?" when revealed. Plain
 // taste questions (coffee or tea) stay in the pool but do not open a first duel.
-const OPENERS=new Set(('w15 w27 w29 w31 w85 w82 w28 w34 w38 w40 w41 w44 w46 w47 w51 w54 w88 w94 w13 w56 w59 w61 w63 w73 w74 w75 w71 w7 w67 w100 '
-  +'p15 p18 p25 p28 p31 p33 p26 p81 p21 p13 p82 p78 p39 p36 p40 p42 p45 p48 p51 p54 p53 p88 p89 p94 p1 p14 p9 p57 p58 p62 p63 p66 p68 p72 p73 p74 p3 p5 p99 '
+const OPENERS=new Set(('w27 w29 w31 w85 w82 w28 w34 w38 w40 w41 w44 w46 w47 w51 w54 w13 w56 w59 w61 w63 w73 w74 w75 w71 w7 w67 '
+  +'p15 p18 p25 p28 p31 p33 p26 p81 p21 p13 p82 p78 p39 p36 p40 p42 p45 p48 p54 p53 p88 p89 p94 p1 p14 p9 p57 p58 p62 p63 p66 p68 p72 p73 p74 p3 p5 p99 '
   // Deep questions a first round can end on: they make people curious about the answer
   // and are easy to talk about, without asking for anything painful.
   +'d15 d17 d18 d19 d20 d26 d27 d30 d31 d37 d41 d50 d53 d54 d79 d82 d84 d86 d61 d66 d68 d72 d74 '
@@ -758,9 +863,20 @@ const spin=()=>{screen.innerHTML='<div class="spin"></div>';};
 // old answer and a new one can stand next to each other on one screen and be compared.
 function ends(q){return q.sides||q.poles;}
 function shareText(q,v){return v===50?'50% each':(v>50?v:100-v)+'% '+q.sides[v>50?1:0];}
-function answerText(q,v){if(v==null)return '—';if(q.fmt!=='slider')return q.options[v]!=null?q.options[v]:'—';
+// A question about both players ("Who of you two …?", `pair`) has the two players as its
+// answers: 0 = whoever answered, 1 = the other one. `names` says what to call them where the
+// answer is shown, [the one who answered, the other one]: "You" for whoever looks at it, the
+// other player by name (in a share text both by name).
+function choices(q,names){return q.pair?names||['—','—']:q.options;}
+function answerText(q,v,names){if(v==null)return '—';if(q.fmt!=='slider'){const o=choices(q,names);return o[v]!=null?o[v]:'—';}
   if(typeof v!=='number'||v<0||v>100)return '—';
   return q.sides?shareText(q,v):v/10+'/10';}
+// A "Who of you two" question and the question about the same trait of one player ask the same
+// thing twice, so they never come up in the same round (pair question: its twins).
+const TWINS={w101:'w63 w38',w106:'w59',w107:'w56',p101:'p5',p102:'p57',p103:'p73',p104:'p3',p106:'p31 p45',p107:'w74',p108:'s12',d102:'d63',d104:'d65',s101:'s75',s106:'s95 s59'};
+const TWIN=(()=>{const m={},add=(a,b)=>(m[a]=m[a]||new Set()).add(b);for(const [a,b] of Object.entries(TWINS))for(const x of b.split(' ')){add(a,x);add(x,a);}return m;})();
+function twinIn(ids,id){const t=TWIN[id];return !!t&&ids.some(x=>t.has(x));}
+function alike(qid){return !!QBYID[qid]&&!QBYID[qid].pair;}
 function scoreOne(q,guess,actual){if(guess==null||actual==null)return 0;if(q.fmt==='slider'){const d=Math.abs(guess-actual);return d<=15?1:d<=30?0.5:0;}return guess===actual?1:0;}
 function baseUrl(){return location.origin+location.pathname;}
 function dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))));}
@@ -817,13 +933,13 @@ async function init(){
   let session=null;try{({data:{session}}=await within(sb.auth.getSession(),8000));if(session&&session.user)await within(loadMe(session.user),15000);}catch(e){me=null;}
   route();pushSync();updCheck();}
 async function loadMe(user){
-  PUSH={ready:null,on:false};VOTES={ready:null,mine:{}};VSAVE={};scoresLoad();
+  PUSH={ready:null,on:false};VOTES={ready:null,mine:{}};VSAVE={};STATS=null;SOLO_IDS=null;SOLO=null;scoresLoad();
   const {data}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
   if(!data){me={id:user.id,username:null,needsProfile:true};return;}
   const {data:ans}=await sb.from('self_answers').select('question_id').eq('user_id',user.id);
   me={id:data.id,username:data.username,answered:new Set((ans||[]).map(a=>a.question_id)),mustChangePw:!!data.must_change_pw};
 }
-function validChallenge(ch){return !!ch&&typeof ch.id==='string'&&/^[0-9a-f-]{36}$/i.test(ch.id)&&typeof ch.n==='string'&&!!ch.n&&Array.isArray(ch.q)&&Array.isArray(ch.a)&&ch.q.length===ROUND_Q&&ch.a.length===ROUND_Q&&ch.q.every(id=>QBYID[id])
+function validChallenge(ch){return !!ch&&typeof ch.id==='string'&&/^[0-9a-f-]{36}$/i.test(ch.id)&&typeof ch.n==='string'&&!!ch.n&&Array.isArray(ch.q)&&Array.isArray(ch.a)&&ch.q.length===ROUND_Q&&ch.a.length===ROUND_Q&&ch.q.every(id=>QBYID[id]&&!QBYID[id].pair)
   &&ch.a.every((v,i)=>{const q=QBYID[ch.q[i]];return Number.isInteger(v)&&v>=0&&(q.fmt==='slider'?v<=100:v<q.options.length);});}
 // Invite links read deepquiz.app/#c=David.w31.p39.p58.1.2.75.<id>: the name first, so the
 // link shows who it is from, then the three questions, the three answers and the account
@@ -1170,8 +1286,8 @@ function foldHTML(key,title,rows){
 function foldTap(btn,key){FOLD[key]=!FOLD[key];btn.parentElement.classList.toggle('open',FOLD[key]);btn.setAttribute('aria-expanded',FOLD[key]);
   try{localStorage.setItem('dq_fold',JSON.stringify({waiting:FOLD.waiting,quiet:FOLD.quiet}));}catch(e){}}
 async function home(){
-  duelBack='home';oppFrom=null;chBack=null;topRight();clearHash();spin();
-  await buildOpp();
+  duelBack='home';oppFrom=null;chBack=null;closeSheet();topRight();clearHash();spin();
+  await Promise.all([buildOpp(),soloLoad()]);
   // A row badged "Play" goes straight into the duel: that is what the badge promises,
   // and the person overview is one "Back" away from there. Rows with nothing to play
   // open the overview instead, where the interesting things (similarity, history) are.
@@ -1203,6 +1319,7 @@ async function home(){
     <div class="tops hometop" id="tops">${topsHTML()}</div>
     ${body}
     <button class="btn homebtn" onclick="challengeScreen()">Challenge a friend</button>
+    ${soloCardHTML('Play solo')}
     ${installHint()}`;
   topsFill();updApply();
 }
@@ -1243,7 +1360,7 @@ async function opponentScreen(i){
       const d=g.duels.find(x=>x.id===r.duel_id);
       const meA=d.a===me.id,ms=meA?r.a_self:r.b_self,ts=meA?r.b_self:r.a_self;
       if(!ms||!ts)return;
-      r.question_ids.forEach((qid,i)=>{if(QBYID[qid]&&ms[i]!=null&&ts[i]!=null){mine[qid]=ms[i];theirs[qid]=ts[i];}});
+      r.question_ids.forEach((qid,i)=>{if(alike(qid)&&ms[i]!=null&&ts[i]!=null){mine[qid]=ms[i];theirs[qid]=ts[i];}});
     });
     const common=Object.keys(mine);
     if(common.length>=5){
@@ -1400,9 +1517,9 @@ function challengeConfirm(){
       <button class="btn ghost" onclick="${chBack?`leaderboard('${chBack}')`:'challengeScreen()'}">Back</button></div>`;
   document.getElementById('chGo').onclick=()=>{const t=document.getElementById('spicyTog'),spicy=t?t.checked:true;busy('chGo',true);createDuelWith(u,spicy,true);};
 }
-async function setupLink(){ // link questions = a first round without Spicy, and fresh for me
-  spin();const soft=await recentQuestionsFor(me.id);
-  const ids=pickRound(roundPlan(1,false,false),new Set(),soft,false,true);
+async function setupLink(qid){ // link questions = a first round without Spicy, and fresh for me
+  spin();const soft=await recentQuestionsFor(me.id);SOLO=null; // qid: a question asked from Solo comes first
+  const ids=drawWith(roundPlan(1,false),qid?[{question_id:qid}]:[],new Set(),soft,false,true);
   SU={ids,idx:0,answers:[]};suRender();}
 function suRender(){const q=QBYID[SU.ids[SU.idx]];SU.await=true;$top.textContent=`Your challenge · ${SU.idx+1}/${SU.ids.length}`;
   screen.innerHTML=qScreen({q,mode:'self',handler:'su',idx:SU.idx,total:SU.ids.length});}
@@ -1445,9 +1562,9 @@ function drawWeighted(list,first){
 // dropped from the back; a repeat within the pair is the very last resort. Within the
 // slot's candidates a format not yet used in this round is preferred, so a round is not
 // three either-or questions in a row.
-function pickRound(plan,hardUsed,softUsed,spicyOk,first){
+function pickRound(plan,hardUsed,softUsed,spicyOk,first,pre=[]){
   const out=[],fmts=new Set();
-  const ok=q=>!q.retired&&!votedOut(q.id)&&(spicyOk||q.lvl<4)&&!out.includes(q.id);
+  const ok=q=>!q.retired&&!votedOut(q.id)&&(spicyOk||q.lvl<4)&&!out.includes(q.id)&&!(q.pair&&(first||out.some(x=>QBYID[x].pair)))&&!twinIn([...pre,...out],q.id);
   for(const lvl of plan){
     const tiers=[
       q=>ok(q)&&q.lvl===lvl&&!hardUsed.has(q.id)&&!softUsed.has(q.id)&&(!first||OPENERS.has(q.id)),
@@ -1491,8 +1608,10 @@ async function createDuelWith(opp,spicy,start){
   if(error)({data:duel,error}=await sb.from('duels').insert({a:me.id,b:opp.id,a_name:me.username,b_name:opp.username}).select().single()); // pre-v4 schema fallback
   if(error){toast('Could not start duel');return challengeScreen();}
   const hard=await usedQuestionsBetween(me.id,opp.id), soft=await softUsedFor(me.id,opp.id);
-  const picked=pickRound(roundPlan(1,spicy,hard.size>0),hard,soft,spicy,hard.size===0);
+  const picks=await picksFor(me.id,opp.id,hard,spicy);
+  const picked=drawWith(roundPlan(1,spicy),picks,hard,soft,spicy,hard.size===0);
   const {error:rErr}=picked?await sb.from('rounds').insert({duel_id:duel.id,round_no:1,question_ids:picked}):{error:true};
+  if(!rErr)await picksUsed(picks,duel.id,1);
   if(rErr){await sb.from('duels').delete().eq('id',duel.id);toast('Could not start duel');return challengeScreen();}
   duelBack='home';
   await openDuel(duel.id);
@@ -1561,7 +1680,7 @@ function gpFbNext(){if(!GP||!GP.await||GP.await.k!=='fb')return;GP.await=null;
 function gpResult(){
   const ch=GP.ch;let c=0;ch.q.forEach((qid,i)=>{c+=scoreOne(QBYID[qid],GP.guesses[i],ch.a[i]);});
   const ov=ch.q.map((qid,i)=>{const q=QBYID[qid],s=scoreOne(q,GP.guesses[i],ch.a[i]);
-    return `<div class="rq"><div class="q">${esc(q.label)}</div><div class="tiles">${tile('them',esc(ch.n),answerText(q,ch.a[i]),s,'You',answerText(q,GP.guesses[i]))}</div></div>`;}).join('');
+    return `<div class="rq"><div class="q">${esc(q.label)}</div><div class="tiles">${tile('them',esc(ch.n),answerText(q,ch.a[i],[ch.n,'You']),s,'You',answerText(q,GP.guesses[i],[ch.n,'You']))}</div></div>`;}).join('');
   pendingChallenge={creatorId:ch.id,creatorName:ch.n,qids:ch.q.slice(),creatorSelf:ch.a.slice(),guestSelf:GP.selfA.slice(),guestGuesses:GP.guesses.slice()};
   const loggedIn=me&&me.username;if(!loggedIn){pendingPlayUser=ch.n;authMode='signup';}
   $top.textContent='Round 1';
@@ -1661,11 +1780,11 @@ function fbHTML(q,guessV,actualV,oppN,idx,res,about){
     <div class="qtext" style="font-size:19px; margin-bottom:${about?8:16}px">${esc(q.label)}</div></div>
     <div class="fbig">${ic}</div><div class="fbverdict ${cls}">${verdict}</div>${note}${scale}
     <div class="card them"><div class="ch">${esc(oppN)} said</div>
-      <div class="cr"><b>${esc(answerText(q,actualV))}</b>${shareBtn(`shareFb('${q.id}',${actualV})`,'Share this answer')}</div>
-      <div class="cg">${scoreMark(s)}You guessed <b>${esc(answerText(q,guessV))}</b></div></div>
+      <div class="cr"><b>${esc(answerText(q,actualV,[oppN,'You']))}</b>${shareBtn(`shareFb('${q.id}',${actualV})`,'Share this answer')}</div>
+      <div class="cg">${scoreMark(s)}You guessed <b>${esc(answerText(q,guessV,[oppN,'You']))}</b></div></div>
     ${about?`${knewYou(scoreOne(q,about.guess,about.mine),oppN)}<div class="card me"><div class="ch">You said</div>
-      <div class="cr"><b>${esc(answerText(q,about.mine))}</b></div>
-      <div class="cg">${scoreMark(scoreOne(q,about.guess,about.mine))}${esc(oppN)} guessed <b>${esc(answerText(q,about.guess))}</b></div></div>
+      <div class="cr"><b>${esc(answerText(q,about.mine,['You',oppN]))}</b></div>
+      <div class="cg">${scoreMark(scoreOne(q,about.guess,about.mine))}${esc(oppN)} guessed <b>${esc(answerText(q,about.guess,['You',oppN]))}</b></div></div>
       <div class="fbscore">This round so far: You ${about.me} · ${esc(oppN)} ${about.them}</div>`:''}`;
 }
 // The second half of the reveal asks the question the player has in mind anyway.
@@ -1699,7 +1818,7 @@ async function openDuel(id,go){
   if(!duel){toast('Duel not found');return goHome();}
   D=duel;myRole=D.a===me.id?'a':'b';oppId=myRole==='a'?D.b:D.a;oppName=myRole==='a'?D.b_name:D.a_name;
   let {data:rounds}=await sb.from('rounds').select('*').eq('duel_id',id).order('round_no');
-  RND=canonRounds(rounds);
+  RND=canonRounds(rounds);await picksLoad(id);
   if(D.status!=='finished'&&decided(D,RND.filter(r=>r.a_correct!=null).length))await finishByWins();
   if(D.status==='finished'){
     // the other player closed the last round and with it the duel: reveal that round first
@@ -1824,7 +1943,7 @@ function dgRender(){
   DG.await={k:self?'self':'guess'};
   // No scoreboard here: it cannot change during a turn and it pushed the question down.
   screen.innerHTML=qScreen({q,mode:self?'self':'guess',name:oppName,handler:self?'dgself':'dgguess',idx:DG.idx,total:ROUND_Q,res,
-    later:!self&&DG.targetSelf[DG.idx]==null});
+    later:!self&&DG.targetSelf[DG.idx]==null,picked:pickedBy(r.round_no,q.id)});
 }
 async function dgSelf(v){if(!DG||!DG.await||DG.await.k!=='self')return;DG.await=null;
   DG.selfA[DG.idx]=v;
@@ -1897,8 +2016,8 @@ function roundRevealHtml(r){
   const mySelf=myRole==='a'?r.a_self:r.b_self,opSelf=myRole==='a'?r.b_self:r.a_self;
   return '<div class="qvotehint"></div>'+r.question_ids.map((qid,i)=>{const q=QBYID[qid];
     return `<div class="rq"><div class="q"><span>${esc(q.label)}</span>${shareBtn(`shareAnswer('${qid}',${r.round_no})`,'Share their answer')}</div>
-      <div class="tiles">${tile('them',esc(oppName),answerText(q,opSelf[i]),scoreOne(q,myG[i],opSelf[i]),'You',answerText(q,myG[i]))}
-      ${tile('me','You',answerText(q,mySelf[i]),scoreOne(q,opG[i],mySelf[i]),esc(oppName),answerText(q,opG[i]))}</div><div class="qvote" data-q="${qid}"></div></div>`;}).join('')+(setTimeout(voteFill,0),'');
+      <div class="tiles">${tile('them',esc(oppName),answerText(q,opSelf[i],[oppName,'You']),scoreOne(q,myG[i],opSelf[i]),'You',answerText(q,myG[i],[oppName,'You']))}
+      ${tile('me','You',answerText(q,mySelf[i],['You',oppName]),scoreOne(q,opG[i],mySelf[i]),esc(oppName),answerText(q,opG[i],['You',oppName]))}</div><div class="qvote" data-q="${qid}"></div></div>`;}).join('')+(setTimeout(voteFill,0),'');
 }
 // ---------- VOTES ON QUESTIONS ----------
 // In the list of a decided round, each question can be marked +1 or −1: that is how weak
@@ -1963,16 +2082,20 @@ function shareAnswer(qid,roundNo){
   const r=RND.find(x=>x.round_no===roundNo);if(!r)return;
   const i=r.question_ids.indexOf(qid);if(i<0)return;
   const opSelf=myRole==='a'?r.b_self:r.a_self;if(!opSelf||opSelf[i]==null)return;
-  const q=QBYID[qid];
-  shareOut(`${oppName}’s answer to “${q.label}”: “${answerText(q,opSelf[i])}” 👀 ${baseUrl()}`);
+  const q=QBYID[qid];shareCount(qid,'answer');
+  shareOut(`${oppName}’s answer to “${q.label}”: “${answerText(q,opSelf[i],[oppName,me.username])}” 👀 ${baseUrl()}`);
 }
+// A share is the strongest sign that a question is a good one, so each one is counted for the
+// question report (table question_shares, only the count is ever read). Counting never holds
+// up the share; a guest, or a database without the table, just counts nothing.
+function shareCount(qid,kind){if(me&&me.id)sb.from('question_shares').insert({question_id:qid,kind}).then(()=>{},()=>{});}
 // share the question itself (no answers) — curiosity hook
-function shareQuestion(qid){const q=QBYID[qid];if(!q)return;
+function shareQuestion(qid){const q=QBYID[qid];if(!q)return;shareCount(qid,'question');
   shareOut(`DeepQuiz just asked me: “${q.label}” 👀 Would you dare to answer? ${baseUrl()}`);}
 // quote straight from the feedback screen (works in duels and in the guest round)
-function shareFb(qid,v){const q=QBYID[qid];if(!q)return;
+function shareFb(qid,v){const q=QBYID[qid];if(!q)return;shareCount(qid,'answer');
   const n=(DG&&DG.fb)?oppName:(GP&&GP.ch?GP.ch.n:'');
-  shareOut(`${n}’s answer to “${q.label}”: “${answerText(q,v)}” 👀 ${baseUrl()}`);}
+  shareOut(`${n}’s answer to “${q.label}”: “${answerText(q,v,[n,me&&me.username||'me'])}” 👀 ${baseUrl()}`);}
 // gentle, dismissible "add to home screen" hint (PWA). Android gets the real install
 // prompt (captured via beforeinstallprompt); iOS only allows the manual Share-menu way.
 function isInstalled(){try{return window.matchMedia('(display-mode: standalone)').matches||!!navigator.standalone;}catch(e){return false;}}
@@ -2201,14 +2324,14 @@ function waitButtons(nx,r){
 }
 async function duelWaiting(r){
   const id=D.id;spin();
-  const nx=await nextTurnDuel(id);
+  const [nx]=await Promise.all([nextTurnDuel(id),soloLoad()]);
   if(!D||D.id!==id||!screen.querySelector('.spin'))return; // the player went somewhere else meanwhile
   $top.textContent=rName(dispNo(r));
   const o=myRole==='a'?'b':'a',full=x=>x&&x.length===r.question_ids.length,onlyGuess=full(r[o+'_self'])&&full(r[myRole+'_self']);
   const name=`<b style="color:var(--text)">${esc(oppName)}</b>`;
   screen.innerHTML=`<div class="mt2 center">${big('wait')}<h2>Your move is in!</h2>
     <p class="sub mt">${onlyGuess?`Now ${name} guesses your answers. That decides ${!legacy(D)&&dispNo(r)>ROUNDS?'the duel':rIn(dispNo(r))}.`:merged(D)?`Now it’s ${name}’s turn for ${rIn(dispNo(r))}. Then you see how you both did.`:`Now it’s ${name}’s turn for ${rIn(dispNo(r))}. After that, you guess their answers.`}</p></div>
-    ${duelHeader()}<div id="pushOffer"></div><div class="footer-btn stack">${waitButtons(nx,r)}</div>`;
+    ${duelHeader()}<div id="pushOffer"></div>${soloCardHTML('While you wait')}<div class="footer-btn stack">${waitButtons(nx,r)}</div>`;
   pushOffer();
 }
 async function createNextRound(){
@@ -2216,15 +2339,16 @@ async function createNextRound(){
   const roundNo=(RND.length?Math.max(...RND.map(r=>r.round_no)):0)+1;
   const hard=await usedQuestionsBetween(D.a,D.b);
   RND.forEach(r=>(r.question_ids||[]).forEach(id=>hard.add(id)));
-  const soft=await softUsedFor(D.a,D.b);
+  const soft=await softUsedFor(D.a,D.b),sp=D.spicy!==false,picks=await picksFor(D.a,D.b,hard,sp);
   // the plan goes by the round's position in this duel (old duels can have gaps in round_no)
-  const picked=pickRound(roundPlan(RND.length+1,D.spicy!==false,false),hard,soft,D.spicy!==false,false);
+  const picked=drawWith(roundPlan(RND.length+1,sp),picks,hard,soft,sp,false);
   if(!picked)return null;
   // list-select, NOT maybeSingle: maybeSingle errors on duplicate rows, which used to make
   // every open insert yet another copy of the same round.
   const {data:exist}=await sb.from('rounds').select('*').eq('duel_id',D.id).eq('round_no',roundNo);
   if(exist&&exist.length)return canonRounds(exist)[0];
   const {data:nr,error}=await sb.from('rounds').insert({duel_id:D.id,round_no:roundNo,question_ids:picked}).select().single();
+  if(!error){await picksUsed(picks,D.id,roundNo);await picksLoad(D.id);}
   if(error){const {data:ex2}=await sb.from('rounds').select('*').eq('duel_id',D.id).eq('round_no',roundNo);return (ex2&&ex2.length)?canonRounds(ex2)[0]:null;}
   return nr;
 }
@@ -2272,7 +2396,7 @@ async function lbLoad(){
     Object.entries(perDuel).flatMap(([id,rs])=>dById[id]?shownRounds(canonRounds(rs),dById[id]):[]).forEach(r=>{const d=dById[r.duel_id];const meA=d.a===me.id,oid=meA?d.b:d.a,opName=meA?d.b_name:d.a_name;
       const opGuess=meA?r.b_guesses:r.a_guesses,mySelf=meA?r.a_self:r.b_self,opSelf=meA?r.b_self:r.a_self;
       if(r.a_correct!=null&&mySelf&&opSelf){const t=tw[oid]=tw[oid]||{name:opName,mine:{},theirs:{}};
-        r.question_ids.forEach((qid,i)=>{if(QBYID[qid]&&mySelf[i]!=null&&opSelf[i]!=null){t.mine[qid]=mySelf[i];t.theirs[qid]=opSelf[i];}});}
+        r.question_ids.forEach((qid,i)=>{if(alike(qid)&&mySelf[i]!=null&&opSelf[i]!=null){t.mine[qid]=mySelf[i];t.theirs[qid]=opSelf[i];}});}
       const myGuess=meA?r.a_guesses:r.b_guesses;
       if(r.a_correct!=null&&myGuess&&opSelf){const m=my[oid]=my[oid]||{name:opName,c:0,t:0};r.question_ids.forEach((qid,i)=>{m.t++;m.c+=scoreOne(QBYID[qid],myGuess[i],opSelf[i]);});}
       if(r.a_correct==null||!opGuess||!mySelf)return;acc[oid]=acc[oid]||{name:opName,c:0,t:0};
@@ -2362,9 +2486,10 @@ function cheer(points){if(points<1)return;try{if(navigator.vibrate)navigator.vib
 // Label, question and answers form one group a little above the middle of the screen (see
 // `.qmode.ask`). Only Spicy questions carry a label: the other kinds are no ladder any more
 // and tell the player nothing.
-function qScreen({q,mode,name,handler,idx,total,res,later}){
+function qScreen({q,mode,name,handler,idx,total,res,later,picked}){
   return `<div class="qmode ${mode} ask${q.fmt==='slider'?' sl':''}">${progHTML(idx,total,res)}<div class="qsp" style="flex-grow:4"></div>
-      <div class="qlabel">${mode==='self'?'About you':`Guess ${esc(name)}’s answer`}</div>
+      ${picked?`<div class="pickline">${spine(picked==='You'?me.username:picked)}${esc(picked)} picked this question</div>`:''}
+      <div class="qlabel">${mode==='self'?(q.pair?'Your answer':'About you'):`Guess ${esc(name)}’s answer`}</div>
       <div class="qtext">${esc(q.label)}</div>
       <div id="body" class="qbody">${inputHTML(q,handler,mode,name)}</div>
       ${later?`<div class="qlater">You see ${esc(name)}’s answer once they have played.</div>`:''}
@@ -2373,8 +2498,10 @@ function qScreen({q,mode,name,handler,idx,total,res,later}){
     <div class="qfoot">${q.lvl===4?`<span class="pill l4">Spicy</span>`:'<span></span>'}${shareBtn(`shareQuestion('${q.id}')`,'Share this question')}</div>`;
 }
 function inputHTML(q,h,mode,name){
-  if(q.fmt==='binary')return `<div class="binary">${q.options.map((o,i)=>`<button class="opt" data-i="${i}" onclick="onPick('${h}',${i})">${esc(o)}</button>`).join('')}</div>`;
-  if(q.fmt==='mc')return `<div class="options">${q.options.map((o,i)=>`<button class="opt" data-i="${i}" onclick="onPick('${h}',${i})">${esc(o)}</button>`).join('')}</div>`;
+  const btn=(o,i)=>`<button class="opt" data-i="${i}" onclick="onPick('${h}',${i})">${esc(o)}</button>`;
+  if(q.pair)return `<div class="binary">${mode==='self'?btn('You',0)+btn(name,1):btn('You',1)+btn(name,0)}</div>`;
+  if(q.fmt==='binary')return `<div class="binary">${q.options.map(btn).join('')}</div>`;
+  if(q.fmt==='mc')return `<div class="options">${q.options.map(btn).join('')}</div>`;
   // One slider for every scale question: eleven places, stored as 0/10/…/100. A big number
   // stands above it and counts while the knob follows the finger; the knob settles on the
   // nearest place when let go. Nothing is chosen until the slider is touched (dashed knob,
@@ -2430,6 +2557,208 @@ function onPick(h,i){if(PICKING)return;PICKING=true;
   const b=document.querySelector(`.opt[data-i="${i}"]`);if(b)b.classList.add('picked');
   setTimeout(()=>{PICKING=false;sendAnswer(h,i);},200);}
 function onSlider(h){if(!SCALE||SCALE.v==null)return;const v=SCALE.v;SCALE=null;sendAnswer(h,v);}
+
+// ---- Solo ---------------------------------------------------------------------------------
+// Between duels a player answers questions about themself alone and sees after every answer
+// how all players answered: always in percent, never "1 of 5" (only the very first answer of a
+// question has no share yet). Swipe up for the next question, endlessly. Solo answers stay
+// private (solo_answers, readable by the player only): friends never see or guess them.
+// The totals come from question_stats(): sums only, without testers and without the player;
+// the player's own answer is added here, so every number counts them in, like a poll.
+// From any question the player can ask a friend: it then comes first in their next round.
+let STATS=null,STATS_AT=0,SOLO_IDS=null,SOLO=null;
+async function soloLoad(){
+  if(!me||!me.username)return false;
+  if(STATS&&SOLO_IDS&&Date.now()-STATS_AT<300000)return true;
+  try{const [st,mine]=await Promise.all([sb.rpc('question_stats'),SOLO_IDS?{data:null}:sb.from('solo_answers').select('question_id').eq('user_id',me.id)]);
+    if(st.error||mine.error)return false; // schema v12 not there yet: no Solo
+    const m={};(st.data||[]).forEach(r=>{(m[r.question_id]=m[r.question_id]||{})[r.answer]=+r.n||0;});
+    STATS=m;STATS_AT=Date.now();if(mine.data)SOLO_IDS=new Set(mine.data.map(r=>r.question_id));return true;
+  }catch(e){return false;}
+}
+function soloSpicy(){try{return localStorage.getItem('dq_solo_spicy')!=='0';}catch(e){return true;}}
+function soloSpicySet(on){try{localStorage.setItem('dq_solo_spicy',on?'1':'0');}catch(e){}if(SOLO)soloOpen();}
+// Questions answered by the most players first, so the numbers mean something. Not the ones
+// the player has already answered (in Solo or in a duel), no "Who of you two" questions.
+function soloOrder(){
+  const sp=soloSpicy(),tot=id=>Object.values(STATS[id]||{}).reduce((a,b)=>a+b,0),tie=id=>hueFor(me.id+id);
+  return Q.filter(q=>!q.retired&&!q.pair&&!votedOut(q.id)&&(sp||q.lvl<4)&&!(me.answered&&me.answered.has(q.id))&&!SOLO_IDS.has(q.id))
+    .map(q=>({q,n:tot(q.id),t:tie(q.id)})).sort((a,b)=>b.n-a.n||a.t-b.t).map(x=>x.q);
+}
+// The way into Solo, on the home and the waiting screen: the next question itself. A tap on
+// an answer answers it and opens the result; a scale question opens on its slider.
+function soloCardHTML(label){
+  if(!STATS||!SOLO_IDS)return '';
+  const q=soloOrder()[0];if(!q)return '';
+  const head=`<div class="k">About you${q.lvl===4?' · Spicy':''}</div><div class="t">${esc(q.label)}</div>`;
+  if(q.fmt==='slider')return `<div class="section-t">${label}</div><div class="solorow solo1" onclick="soloOpen('${q.id}')"><div class="meta">${head}<div class="s">See where everyone stands</div></div><span class="badge solo-go">Answer</span></div>`;
+  return `<div class="section-t">${label}</div><div class="solobox"><div class="solorow"><div class="meta">${head}</div></div>
+    <div class="chips">${q.options.map((o,v)=>`<button onclick="soloOpen('${q.id}',${v})">${esc(o)}</button>`).join('')}</div>
+    <div class="chiphint">Tap your answer to see what everyone picked</div></div>`;
+}
+function soloOpen(qid,v){
+  if(!STATS||!SOLO_IDS)return goHome();
+  const list=soloOrder(),i=qid?list.findIndex(q=>q.id===qid):-1;if(i>0)list.unshift(list.splice(i,1)[0]);
+  SOLO={list,shown:0,swipes:0,lastTop:0,fr:null,frP:null};
+  SOLO.frP=friendsLoad().then(f=>{if(SOLO)SOLO.fr=f;return f;},()=>null);
+  clearHash();
+  $top.innerHTML=`<label class="sp"><input type="checkbox" ${soloSpicy()?'checked':''} onchange="soloSpicySet(this.checked)"> Spicy</label>`;
+  screen.innerHTML='<div class="solofeed" id="sfeed"></div>';
+  const f=document.getElementById('sfeed');f.addEventListener('scroll',soloScroll,{passive:true});
+  soloMore();voteFill();
+  if(v!=null&&list[0]&&list[0].id===qid)soloPick(0,v);
+}
+function soloSlide(k){const q=SOLO.list[k];
+  return `<section class="sslide qmode self ask${q.fmt==='slider'?' sl':''}" id="ss${k}">
+    <div class="qsp a"></div>
+    <div class="qlabel"><span>About you</span>${q.lvl===4?'<span class="pill l4">Spicy</span>':''}</div>
+    <div class="qtext">${esc(q.label)}</div>
+    <div class="big"><b></b><span></span></div>
+    <div class="qbody">${soloInput(q,k)}</div>
+    <div class="bridge"></div>
+    <div class="qsp b"></div>
+    <div class="swipe">Swipe up for the next question</div>
+    <div class="sfoot"><span class="sv">Good question?</span><span class="qvote" data-q="${q.id}">${VOTES.ready?voteHTML(q.id):''}</span><button class="askbtn" onclick="askSheet('${q.id}')">${SHARE_ICON}Ask a friend</button></div>
+  </section>`;}
+function soloInput(q,k){
+  const o=(t,i)=>`<button class="opt" data-i="${i}" onclick="soloPick(${k},${i})"><span class="lab">${esc(t)}<span class="you">YOU</span></span><span class="pc"></span></button>`;
+  if(q.fmt==='binary')return `<div class="binary">${q.options.map(o).join('')}</div>`;
+  if(q.fmt==='mc')return `<div class="options">${q.options.map(o).join('')}</div>`;
+  const e=ends(q);
+  return `<div class="scale${q.sides?' two':''}" id="ssb${k}"><div class="sld-num"><b>?</b><span>&nbsp;</span></div>
+    <div class="sld" onpointerdown="ssDown(event,${k})" onpointermove="ssMove(event,${k})" onpointerup="ssUp(event,${k})" onpointercancel="ssUp(event,${k})">
+      <div class="sld-line"><div class="sld-fill"></div></div>${[0,10,20,30,40,50,60,70,80,90,100].map(v=>`<i style="left:${v}%"></i>`).join('')}<div class="sld-knob"></div></div>
+    <div class="sld-ends"><span>${esc(e[0])}</span><span>${esc(e[1])}</span></div></div>
+    <div class="scale-cap ask">Slide to where you are.</div>
+    <button class="btn" disabled onclick="soloScale(${k})">Continue</button>`;}
+// The scale works like the one in a duel: eleven places, the number counts along.
+const SSV={};let SSDRAG=null;
+function ssAt(e,k){const r=document.querySelector(`#ssb${k} .sld`).getBoundingClientRect();return Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100));}
+function ssShow(k,v,p){const q=SOLO.list[k],box=document.getElementById('ssb'+k),n=v/10;SSV[k]=v;box.classList.add('on');
+  box.querySelector('.sld-knob').style.left=p+'%';const f=box.querySelector('.sld-fill');
+  if(q.sides){f.style.marginLeft=Math.min(50,p)+'%';f.style.width=Math.abs(p-50)+'%';}else f.style.width=p+'%';
+  const num=box.querySelector('.sld-num');num.firstElementChild.textContent=q.sides?(n===5?50:n>5?n*10:100-n*10)+'%':n;
+  num.lastElementChild.textContent=q.sides?(n===5?'each':q.sides[n>5?1:0]):'';
+  document.querySelector(`#ss${k} .qbody>.btn`).disabled=false;}
+function ssDown(e,k){if(document.getElementById('ss'+k).classList.contains('done'))return;e.preventDefault();try{e.currentTarget.setPointerCapture(e.pointerId);}catch(x){}SSDRAG=k;ssMove(e,k);}
+function ssMove(e,k){if(SSDRAG!==k)return;const p=ssAt(e,k);ssShow(k,Math.round(p/10)*10,p);}
+function ssUp(e,k){if(SSDRAG!==k)return;SSDRAG=null;ssShow(k,SSV[k],SSV[k]);}
+function soloScale(k){if(SSV[k]!=null)soloPick(k,SSV[k]);}
+function soloMore(){const f=document.getElementById('sfeed');if(!f||!SOLO)return;
+  const end=Math.min(SOLO.list.length,SOLO.shown+5);let h='';
+  for(let k=SOLO.shown;k<end;k++)h+=soloSlide(k);SOLO.shown=end;
+  if(end===SOLO.list.length&&!f.querySelector('.send'))h+=`<section class="sslide send"><h2>That was every question</h2>
+    <p class="sub mt">New questions are added from time to time. Until then: who knows you best?</p>
+    <button class="btn homebtn" onclick="challengeScreen()">Challenge a friend</button></section>`;
+  f.insertAdjacentHTML('beforeend',h);soloSize();}
+function soloSize(){const f=document.getElementById('sfeed');if(!f)return;const h=f.clientHeight;f.querySelectorAll('.sslide').forEach(s=>s.style.height=h+'px');}
+window.addEventListener('resize',soloSize);
+function soloScroll(){const f=document.getElementById('sfeed');if(!f||!SOLO)return;
+  if(f.scrollTop>SOLO.lastTop+f.clientHeight*.6){SOLO.swipes++;SOLO.lastTop=f.scrollTop;}
+  if(f.scrollTop+f.clientHeight*3>f.scrollHeight)soloMore();}
+async function soloPick(k,v){const sl=document.getElementById('ss'+k),q=SOLO&&SOLO.list[k];
+  if(!sl||!q||sl.classList.contains('done'))return;
+  soloShow(k,v);SOLO_IDS.add(q.id);
+  const {error}=await sb.from('solo_answers').upsert({user_id:me.id,question_id:q.id,answer:v});
+  if(error)toast('Couldn’t save your answer.');}
+// Counts per answer (on a scale: per place), the player's own answer included.
+function soloCounts(q,v){const sc=q.fmt==='slider',c=new Array(sc?11:q.options.length).fill(0),s=STATS[q.id]||{};
+  for(const a in s){const i=sc?Math.round(a/10):+a;if(i>=0&&i<c.length)c[i]+=s[a];}
+  c[sc?v/10:v]++;return c;}
+function soloCount(el,to,ms,delay){const t0=performance.now()+delay;
+  const f=t=>{const x=Math.max(0,Math.min(1,(t-t0)/ms)),e=1-Math.pow(1-x,3);el.textContent=Math.round(to*e)+'%';if(x<1)requestAnimationFrame(f);};requestAnimationFrame(f);}
+// The result: one big number, the share of all players who gave the player's answer (on a
+// scale: their place or one next to it), and the share of every answer next to it.
+function soloShow(k,v){const q=SOLO.list[k],sl=document.getElementById('ss'+k),sc=q.fmt==='slider',all=soloCounts(q,v);
+  const n=all.reduce((a,b)=>a+b,0),s=sc?[-1,0,1].reduce((a,o)=>a+(all[v/10+o]||0),0):all[v];
+  const B=sl.querySelector('.big b'),S=sl.querySelector('.big span');
+  if(n===1){B.textContent='New';S.textContent='You’re the first to answer this';}
+  else{B.textContent='0%';soloCount(B,Math.round(100*s/n),900,100);S.textContent=sc?'of players say about the same':'of players say this';}
+  if(!sc)sl.querySelectorAll('.opt').forEach((o,i)=>{if(i===v)o.classList.add('mine');const pc=o.querySelector('.pc');pc.textContent='0%';soloCount(pc,Math.round(100*all[i]/n),750,i*70);});
+  sl.classList.add('done');
+  if(SOLO.swipes<2&&k<SOLO.list.length-1)sl.querySelector('.swipe').classList.add('on');
+  // A rare answer is the moment to ask a friend: would they have guessed it?
+  if(n>=4&&s/n<.15)Promise.resolve(SOLO.fr||SOLO.frP).then(()=>{const g=askSuggest(q);if(!g||!sl.isConnected)return;
+    const b=sl.querySelector('.bridge');b.innerHTML=`<span>Would ${esc(g.name)} have guessed that?</span><button class="chal" onclick="askFriend('${q.id}','${g.oid}')">Ask ${esc(g.name)}</button><a class="else" onclick="askSheet('${q.id}')">Someone else</a>`;b.classList.add('on');});
+}
+
+// ---- Ask a friend ------------------------------------------------------------------------
+// A question from Solo comes first in the next round with a friend, or starts a duel with it
+// when none is running. Never a question the two have already had (invariant D5), Spicy only
+// where the duel allows it, at most one waiting question per player and friend.
+async function friendsLoad(){
+  const byD={},P={};OPP.forEach(g=>{P[g.oid]=new Set();g.duels.forEach(d=>byD[d.id]=g.oid);});
+  const ids=Object.keys(byD);
+  const [rs,pk]=await Promise.all([ids.length?sb.from('rounds').select('duel_id,question_ids').in('duel_id',ids):{data:[]},
+    sb.from('question_picks').select('to_user,question_id').eq('from_user',me.id).is('round_no',null)]);
+  if(rs.error||pk.error)return null;
+  (rs.data||[]).forEach(r=>(r.question_ids||[]).forEach(x=>P[byD[r.duel_id]].add(x)));
+  const W={};(pk.data||[]).forEach(p=>W[p.to_user]=p.question_id);
+  return {P,W};
+}
+function askState(g,q){const F=SOLO.fr;
+  if(F.P[g.oid]&&F.P[g.oid].has(q.id))return {off:'You’ve had this one together'};
+  if(q.lvl===4&&g.active&&g.active.spicy===false)return {off:'Spicy is off in your duel'};
+  if(F.W[g.oid]===q.id)return {asked:true,sub:'Comes up in your next round'};
+  if(!g.active)return {sub:'Starts a new duel, this question first'};
+  return {sub:F.W[g.oid]?'Comes up in your next round, instead of your last pick':'Comes up in your next round'};}
+// Whom to suggest: the friend who knows you best and can still be asked this question.
+function askSuggest(q){if(!SOLO||!SOLO.fr)return null;
+  const lb=LB&&LB.uid===me.id?LB.knows.map(x=>x[3]):[];
+  const order=[...lb.map(o=>OPP.find(g=>g.oid===o)).filter(Boolean),...OPP];
+  return order.find(g=>{const s=askState(g,q);return !s.off&&!s.asked;})||null;}
+async function askSheet(qid){const q=QBYID[qid];if(!q||!SOLO)return;closeSheet();
+  const F=SOLO.fr||await SOLO.frP;if(!SOLO)return;
+  const rows=F?OPP.map(g=>{const s=askState(g,q),tap=!s.off&&!s.asked;
+    return `<div class="duel-row${s.off?' off':''}"${tap?` onclick="askFriend('${qid}','${g.oid}')"`:''}>${spine(g.name)}<div class="meta"><div class="t">${esc(g.name)}</div><div class="s">${s.off||s.sub}</div></div>${s.off?'':s.asked?'<span class="badge wait">Asked</span>':'<span class="badge turn">Ask</span>'}</div>`;}).join(''):'';
+  const ph=screen.parentElement;
+  ph.insertAdjacentHTML('beforeend',`<div class="shade" id="shade" onclick="closeSheet()"></div><div class="sheet" id="sheet" role="dialog" aria-label="Ask a friend">
+    <div class="grab"></div><div class="sq">${esc(q.label)}</div>
+    ${rows?`<div class="section-t">Ask a friend</div>${rows}`:''}
+    <div class="stack">${q.lvl<4?`<button class="btn secondary" onclick="closeSheet();setupLink('${qid}')">Invite someone new</button>`:''}
+    <button class="btn ghost" onclick="closeSheet();shareQuestion('${qid}')">Share elsewhere</button></div></div>`);
+  requestAnimationFrame(()=>{const s=document.getElementById('sheet'),d=document.getElementById('shade');if(s){s.classList.add('on');d.classList.add('on');}});
+}
+function closeSheet(){['sheet','shade'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove();});}
+async function askFriend(qid,oid){const g=OPP.find(x=>x.oid===oid),q=QBYID[qid];if(!g||!q||!SOLO)return;closeSheet();
+  await sb.from('question_picks').delete().eq('from_user',me.id).eq('to_user',oid).is('round_no',null);
+  const {error}=await sb.from('question_picks').insert({from_user:me.id,to_user:oid,question_id:qid});
+  if(error){toast('Couldn’t ask. Try again.');return;}
+  if(SOLO.fr)SOLO.fr.W[oid]=qid;
+  document.querySelectorAll('.bridge.on').forEach(b=>{if(b.innerHTML.includes(`'${qid}'`))b.classList.remove('on');});
+  if(g.active){toast(`${g.name} gets this question in your next round.`);return;}
+  SOLO=null;duelBack='home';createDuelWith({id:oid,username:g.name},true,true);}
+// Picks waiting for this pair, usable in their next round: at most two (one per player).
+// A pick the two have already played can never be used and is dropped; one that does not fit
+// this duel (Spicy off) waits for another duel.
+async function picksFor(x,y,hard,spicyOk){
+  try{const {data,error}=await sb.from('question_picks').select('id,question_id').is('round_no',null)
+      .or(`and(from_user.eq.${x},to_user.eq.${y}),and(from_user.eq.${y},to_user.eq.${x})`);
+    if(error||!data)return [];
+    const out=[];
+    for(const p of data){const q=QBYID[p.question_id];
+      if(!q||q.retired||q.pair||hard.has(q.id)){sb.from('question_picks').delete().eq('id',p.id).then(()=>{},()=>{});continue;}
+      if((q.lvl===4&&!spicyOk)||out.some(o=>o.question_id===q.id))continue;
+      out.push(p);}
+    return out.slice(0,2);
+  }catch(e){return [];}
+}
+// The picked questions come first; each takes the place of the drawn question of its kind
+// (or of the last one), so a round keeps its length.
+function drawWith(plan,picks,hard,soft,spicyOk,first){
+  const ids=picks.map(p=>p.question_id),rest=[...plan];
+  ids.forEach(id=>{const i=rest.indexOf(QBYID[id].lvl);rest.splice(i<0?rest.length-1:i,1);});
+  const drawn=pickRound(rest,new Set([...hard,...ids]),soft,spicyOk,first,ids);
+  return drawn&&[...ids,...drawn];
+}
+async function picksUsed(picks,duelId,roundNo){if(!picks.length)return;
+  try{await sb.from('question_picks').update({duel_id:duelId,round_no:roundNo}).in('id',picks.map(p=>p.id));}catch(e){}}
+// Who picked which question of this duel, for the line above it.
+let PICKS={};
+async function picksLoad(duelId){PICKS={};
+  try{const {data}=await sb.from('question_picks').select('question_id,from_user,round_no').eq('duel_id',duelId);
+    (data||[]).forEach(p=>PICKS[p.round_no+':'+p.question_id]=p.from_user);}catch(e){}}
+function pickedBy(roundNo,qid){const u=PICKS[roundNo+':'+qid];return u?(u===me.id?'You':oppName):null;}
 
 init();
 </script>
