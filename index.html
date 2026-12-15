@@ -73,10 +73,9 @@
   .spicy-row{display:flex; align-items:center; gap:10px; background:var(--card); border:1.5px solid var(--line); border-radius:8px; padding:12px 14px; font-size:14px; cursor:pointer; margin-top:8px;}
   .spicy-row input{width:18px; height:18px; accent-color:var(--text); cursor:pointer; flex-shrink:0;}
   .qshare{cursor:pointer; margin-left:auto; padding:4px 5px; display:inline-flex; align-items:center; flex:none;}
-  .fbrow .qshare{margin-left:0; flex-shrink:0;}
   /* the share button sits at the top right of the question, also when the question wraps */
-  .ovrow .q{display:flex; align-items:flex-start; gap:8px;} .ovrow .q>span:first-child{flex:1; min-width:0;}
-  .ovrow .q .qshare{margin:-3px 0 0;}
+  .rq{margin-bottom:18px;} .rq .q{display:flex; align-items:flex-start; gap:8px; font-family:var(--head); font-weight:700; font-size:15px; margin-bottom:7px; color:var(--text);}
+  .rq .q>span:first-child{flex:1; min-width:0;} .rq .q .qshare{margin:-3px 0 0;}
   .qvote{display:flex; justify-content:flex-end; align-items:center; gap:6px; margin-top:9px; font-size:12px; color:var(--muted);}
   .qvote:empty{display:none;}
   .qvotehint{font-size:12px; color:var(--muted); margin:-2px 0 8px;} .qvotehint:empty{display:none;}
@@ -129,8 +128,6 @@
   .sld-ends span{transition:opacity .12s, transform .12s; transform-origin:left center;}
   .sld-ends span:last-child{text-align:right; transform-origin:right center;}
   @media (prefers-reduced-motion:reduce){ .sld-num b.tick{animation:none;} .sld-knob,.sld-ends span{transition:none;} }
-  .scale-you{position:relative; margin:-4px 16px 0; height:15px;}
-  .scale-you span{position:absolute; top:0; transform:translateX(-50%); white-space:nowrap; font-size:11px; font-weight:800; color:var(--blue);}
   .scale-cap{font-family:var(--head); text-align:center; font-weight:700; font-size:18px; line-height:1.25; min-height:24px; margin-top:10px; display:flex; align-items:center; justify-content:center; color:var(--m,var(--text));}
   .scale-cap.ask{font-family:var(--body); font-weight:500; font-size:14px; color:var(--muted);}
   /* the same scale, read-only, on the feedback screen: their answer and your guess */
@@ -184,13 +181,15 @@
   .pips.named{align-items:center; gap:6px; margin:12px 0 8px; font-size:13px;} .pips.named b.me{color:var(--blue); margin-right:4px;} .pips.named b.op{color:var(--gold); margin-left:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:42%;}
   .pips .pip{flex:none;}
   .pips .pip.me{background:var(--blue); border-color:var(--blue);} .pips .pip.op{background:var(--gold); border-color:var(--gold);}
-  .ovrow{background:var(--card); border:1px solid var(--soft); border-radius:8px; padding:11px 13px; margin-bottom:9px; font-size:13px;}
-  .ovrow .q{font-family:var(--head); font-weight:700; font-size:15px; margin-bottom:6px; color:var(--text);}
   /* each guess is one line, the real answer sits under it, indented past the mark: the
      same shape for every question, whatever the length of names and answers */
-  .ovrow .line{color:var(--muted); line-height:1.45;} .ovrow .line+.line{margin-top:5px;}
-  .ovrow .line span{display:block;} .ovrow .line .said{padding-left:19px;} .ovrow .line .mks{display:inline-block;}
-  .ovrow .line b{color:var(--text);}
+  /* Answer tiles: alike for both people, white like every card; the name carries the person's
+     colour (ochre the other player, blue you), the marks say who was right. */
+  .tiles{display:flex; gap:8px;}
+  .tile{flex:1; min-width:0; display:flex; flex-direction:column; background:var(--card); border:1px solid var(--soft); border-radius:8px; padding:9px 12px 10px;}
+  .tile .who,.card .ch{font-size:12.5px; font-weight:700; color:var(--yellow);} .tile.me .who,.card.me .ch{color:var(--blue);}
+  .tile>b{font-family:var(--head); font-weight:800; font-size:19px; line-height:1.2; margin:1px 0 4px; color:var(--text);}
+  .tile .g{font-size:12px; line-height:1.4; color:#4A463E;} .tile .g b{color:var(--text);} .tile .g .mks{display:inline-block; vertical-align:-2px; margin-right:5px;}
   .search{position:relative; margin-top:14px;} #ufriends{margin-top:10px;} .searching #ufriends{display:none;} .search svg{position:absolute; left:15px; top:50%; margin-top:-10px; color:var(--text); pointer-events:none;}
   .search .field{padding-left:45px; width:100%; -webkit-appearance:none; appearance:none;} .search .field::-webkit-search-cancel-button{-webkit-appearance:none;}
   #uresults:not(:empty){margin-top:10px;}
@@ -220,6 +219,7 @@
   .seg button+button{border-left:1.5px solid var(--text);}
   .seg button{flex:1 1 auto; white-space:nowrap; padding:12px 6px; font-family:var(--body); font-weight:700; font-size:14px; background:transparent; border:0; color:var(--text); cursor:pointer;}
   .seg button.on{background:var(--text); color:var(--paper);}
+  .pick{display:flex; justify-content:center; gap:8px; margin-top:4px;} .pick button{padding:9px 16px; border:0; border-radius:99px; background:#EAE2D2; font-family:var(--body); font-size:14px; font-weight:700; color:var(--text); cursor:pointer;} .pick button.on{background:var(--text); color:var(--paper);}
   .lb-row{display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--soft); border-radius:8px; padding:12px 14px; margin-bottom:8px;}
   .lb-row.top{border:1.5px solid var(--text); background:var(--won-bg);}
   .lb-rank{font-weight:800; color:var(--muted); width:24px; text-align:center;} .lb-row.top .lb-rank{color:var(--text);}
@@ -232,7 +232,6 @@
   .qmode .prog span.done{background:rgba(var(--m-rgb),.35);} .qmode .prog span.cur{background:var(--m);}
   .qlabel{font-family:var(--head); font-weight:800; font-size:16px; color:var(--m); margin:6px 0 8px;}
   .qmode .opt{background:var(--m-bg);}
-  .yousaid{font-size:13px; color:var(--muted); margin-top:16px; text-align:center;} .yousaid b{color:var(--blue);}
   /* A question is one group: its label, the question and the answers stand together, a
      little above the middle of the screen, with calm space above and below (the two .qsp
      share the free height 4:5). On a scale "Continue" stays at the bottom, under the thumb. */
@@ -248,32 +247,36 @@
   .fbig{display:flex; justify-content:center; margin:10px 0 8px;}
   .fbverdict{font-family:var(--head); text-align:center; font-weight:800; font-size:26px; letter-spacing:-.4px; margin-bottom:16px;}
   .fbverdict.ok{color:var(--green);} .fbverdict.part{color:var(--yellow);} .fbverdict.no{color:var(--red);}
-  .fbrow{display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--card); border:1px solid var(--soft); border-radius:8px; padding:13px 15px; margin-bottom:10px; font-size:15px;}
-  .fbrow .lbl{color:var(--muted);} .fbrow b{color:var(--text); font-weight:700; margin-left:auto; text-align:right;}
-  .fbrow.them{background:var(--them-bg); border-color:var(--text);} .fbrow.them .lbl{color:#55504A;}
   /* The reveal: the mark pops in, the verdict and the two answers follow a beat later. */
   @keyframes pop{0%{transform:scale(.2); opacity:0;} 60%{transform:scale(1.16); opacity:1;} 100%{transform:scale(1); opacity:1;}}
   @keyframes rise{from{opacity:0; transform:translateY(9px);} to{opacity:1; transform:none;}}
   .fbig .mk{animation:pop .45s cubic-bezier(.2,.8,.3,1) .12s both;}
   .fbverdict{animation:rise .28s ease-out .36s both;}
   .fbnote,.scale.fb{animation:rise .28s ease-out .44s both;}
-  .fbrow{animation:rise .28s ease-out .5s both;} .fbrow+.fbrow{animation-delay:.6s;}
-  .fbabout{margin-top:8px; margin-bottom:6px; padding:9px 13px; animation:rise .28s ease-out .85s both;}
-  .fbscore{text-align:center; font-size:13px; color:var(--muted); margin:0 0 4px; animation:rise .28s ease-out 1s both;}
+  /* One card per person: whose answer it is on top, the guess about it below. The other player's
+     comes with the verdict; yours a moment later, so the reveal happens in two beats. */
+  .card{border-radius:8px; padding:10px 14px 11px; margin-bottom:9px; background:var(--card); border:1px solid var(--soft); animation:rise .28s ease-out .5s both;}
+  .card.me{animation-delay:1.25s;}
+  .knew{display:flex; justify-content:space-between; align-items:center; margin:14px 2px 6px; font-family:var(--head); font-weight:700; font-size:16px; animation:rise .28s ease-out 1.25s both;}
+  .knew span{display:flex; align-items:center; gap:6px;} .duo~.knew{margin-top:10px;}
+  .card .cr{display:flex; align-items:center; gap:10px; margin:1px 0 5px;} .card .cr b{flex:1; font-family:var(--head); font-weight:800; font-size:21px; line-height:1.2;}
+  .card .cg{display:flex; align-items:center; gap:7px; font-size:14px; color:#4A463E;} .card .cg b{color:var(--text);} .card .cg svg{flex:none;}
+  .duo~.card{padding:8px 13px 9px; margin-bottom:7px;} .duo~.card .cr b{font-size:19px;}
+  .fbscore{text-align:center; font-size:13px; color:var(--muted); margin:2px 0 4px; animation:rise .28s ease-out 1.5s both;}
   /* with the second guess on it the screen is taller, so everything above sits a little closer */
   .duo~.fbig{margin:2px 0 4px;} .duo~.fbverdict{font-size:23px; margin-bottom:8px;} .duo~.fbnote{margin:-4px 0 6px;}
-  .duo~.fbrow{padding:8px 14px; margin-bottom:6px;} .duo~.scale.fb{margin-bottom:8px;}
+  .duo~.scale.fb{margin-bottom:8px;}
   .qlater{font-size:13px; color:var(--muted); margin-top:16px; text-align:center;}
   .bigmark .mk{animation:pop .5s cubic-bezier(.2,.8,.3,1) .05s both;}
   .bigmark .mk:nth-child(2){animation-delay:.2s;} .bigmark .mk:nth-child(3){animation-delay:.35s;}
   .qmode .prog span.r1{background:var(--green);} .qmode .prog span.r0{background:var(--red);}
   .qmode .prog span.rh{background:linear-gradient(90deg,#A84D08 50%,#FBE9B8 50%);}
   .perfect{color:var(--green);}
-  @media (prefers-reduced-motion:reduce){ .fbig .mk,.fbverdict,.fbnote,.scale.fb,.fbrow,.fbabout,.fbscore,.bigmark .mk{animation:none;} }
+  @media (prefers-reduced-motion:reduce){ .fbig .mk,.fbverdict,.fbnote,.scale.fb,.card,.knew,.fbscore,.bigmark .mk{animation:none;} }
   /* Safety net: these elements start hidden and are shown by their animation. Should a
      browser not run it (a tab in the background), a timer sets .still after 1.4s and
      everything is simply there. */
-  .still .fbig .mk,.still .fbverdict,.still .fbnote,.still .scale.fb,.still .fbrow,.still .fbabout,.still .fbscore,.still .bigmark .mk{animation:none;}
+  .still .fbig .mk,.still .fbverdict,.still .fbnote,.still .scale.fb,.still .card,.still .fbscore,.still .bigmark .mk{animation:none;}
   /* On a phone the app fills the screen, so the page behind it must have the SAME colour
      as the app. iPhones tint the area around the status bar with the page background and
      fade it into the content; a darker backdrop showed up there as a smudged band. */
@@ -1543,7 +1546,7 @@ function gpRender(){
   }
   const self=GP.phase==='self';
   GP.await={k:self?'self':'guess'};
-  screen.innerHTML=qScreen({q,mode:self?'self':'guess',name:GP.ch.n,said:self?null:GP.selfA[GP.idx],handler:self?'gpself':'gpguess',idx:GP.idx,total:ROUND_Q,res:gpTally()});
+  screen.innerHTML=qScreen({q,mode:self?'self':'guess',name:GP.ch.n,handler:self?'gpself':'gpguess',idx:GP.idx,total:ROUND_Q,res:gpTally()});
 }
 function gpTally(){return GP.guesses.map((g,i)=>scoreOne(QBYID[GP.ch.q[i]],g,GP.ch.a[i]));}
 function gpSelf(v){if(!GP||!GP.await||GP.await.k!=='self')return;GP.await=null;
@@ -1557,8 +1560,8 @@ function gpFbNext(){if(!GP||!GP.await||GP.await.k!=='fb')return;GP.await=null;
 }
 function gpResult(){
   const ch=GP.ch;let c=0;ch.q.forEach((qid,i)=>{c+=scoreOne(QBYID[qid],GP.guesses[i],ch.a[i]);});
-  const ov=ch.q.map((qid,i)=>{const q=QBYID[qid],s=scoreOne(q,GP.guesses[i],ch.a[i]),ic=scoreMark(s);
-    return `<div class="ovrow"><div class="q">${esc(q.label)}</div>${guessLines(ic,'You guessed',answerText(q,GP.guesses[i]),esc(ch.n)+' said',answerText(q,ch.a[i]))}</div>`;}).join('');
+  const ov=ch.q.map((qid,i)=>{const q=QBYID[qid],s=scoreOne(q,GP.guesses[i],ch.a[i]);
+    return `<div class="rq"><div class="q">${esc(q.label)}</div><div class="tiles">${tile('them',esc(ch.n),answerText(q,ch.a[i]),s,'You',answerText(q,GP.guesses[i]))}</div></div>`;}).join('');
   pendingChallenge={creatorId:ch.id,creatorName:ch.n,qids:ch.q.slice(),creatorSelf:ch.a.slice(),guestSelf:GP.selfA.slice(),guestGuesses:GP.guesses.slice()};
   const loggedIn=me&&me.username;if(!loggedIn){pendingPlayUser=ch.n;authMode='signup';}
   $top.textContent='Round 1';
@@ -1654,13 +1657,20 @@ function fbHTML(q,guessV,actualV,oppN,idx,res,about){
   const noteText=sl&&ten?(ok&&gap===10?'One step away still gets the full point.':part?(gap===20?'Two':'Three')+' steps away counts half a point.':''):'';
   const note=noteText?`<div class="fbnote">${noteText}</div>`:'';
   return `<div class="qmode guess${about?' duo':''}">${progHTML(idx,ROUND_Q,res)}
-    <div class="qlabel">Guess ${esc(oppN)}</div>
+    <div class="qlabel">Guess ${esc(oppN)}’s answer</div>
     <div class="qtext" style="font-size:19px; margin-bottom:${about?8:16}px">${esc(q.label)}</div></div>
     <div class="fbig">${ic}</div><div class="fbverdict ${cls}">${verdict}</div>${note}${scale}
-    <div class="fbrow them"><span class="lbl">${esc(oppN)} answered</span><b>${esc(answerText(q,actualV))}</b>${shareBtn(`shareFb('${q.id}',${actualV})`,'Share this answer')}</div>
-    <div class="fbrow"><span class="lbl">You guessed</span><b>${esc(answerText(q,guessV))}</b></div>
-    ${about?`<div class="ovrow fbabout">${guessLines(scoreMark(scoreOne(q,about.guess,about.mine)),esc(oppN)+' guessed you’d say',answerText(q,about.guess),'You said',answerText(q,about.mine))}</div>
+    <div class="card them"><div class="ch">${esc(oppN)} said</div>
+      <div class="cr"><b>${esc(answerText(q,actualV))}</b>${shareBtn(`shareFb('${q.id}',${actualV})`,'Share this answer')}</div>
+      <div class="cg">${scoreMark(s)}You guessed <b>${esc(answerText(q,guessV))}</b></div></div>
+    ${about?`${knewYou(scoreOne(q,about.guess,about.mine),oppN)}<div class="card me"><div class="ch">You said</div>
+      <div class="cr"><b>${esc(answerText(q,about.mine))}</b></div>
+      <div class="cg">${scoreMark(scoreOne(q,about.guess,about.mine))}${esc(oppN)} guessed <b>${esc(answerText(q,about.guess))}</b></div></div>
       <div class="fbscore">This round so far: You ${about.me} · ${esc(oppN)} ${about.them}</div>`:''}`;
+}
+// The second half of the reveal asks the question the player has in mind anyway.
+function knewYou(s,oppN){
+  return `<div class="knew">Did ${esc(oppN)} know you?<span>${scoreMark(s)}${s>=1?'Yes':s>0?'Almost':'No'}</span></div>`;
 }
 // What the other player guessed about this player on question i, once both sides of it
 // exist; with the points of both up to and including that question.
@@ -1813,7 +1823,7 @@ function dgRender(){
   const self=DG.phase==='self';
   DG.await={k:self?'self':'guess'};
   // No scoreboard here: it cannot change during a turn and it pushed the question down.
-  screen.innerHTML=qScreen({q,mode:self?'self':'guess',name:oppName,said:self?null:DG.selfA[DG.idx],handler:self?'dgself':'dgguess',idx:DG.idx,total:ROUND_Q,res,
+  screen.innerHTML=qScreen({q,mode:self?'self':'guess',name:oppName,handler:self?'dgself':'dgguess',idx:DG.idx,total:ROUND_Q,res,
     later:!self&&DG.targetSelf[DG.idx]==null});
 }
 async function dgSelf(v){if(!DG||!DG.await||DG.await.k!=='self')return;DG.await=null;
@@ -1876,17 +1886,19 @@ async function computeResolve(r){
 }
 // One guess in a result list: the guess, and under it the real answer. When both read
 // the same, the second line would only repeat the first, so it is left out.
-function guessLines(ic,who,guess,whoSaid,actual){
-  return `<div class="line"><span>${ic}${who} <b>${esc(guess)}</b></span>${guess===actual?'':`<span class="said">${whoSaid} <b>${esc(actual)}</b></span>`}</div>`;
+// One answer as a tile: who said it (name in their colour), the answer large, and below it
+// whether the other one guessed it. Both tiles look alike; only the name and the mark carry colour.
+function tile(side,who,said,s,guesser,guess){
+  return `<div class="tile ${side}"><span class="who">${who}</span><b>${esc(said)}</b>
+    <span class="g">${scoreMark(s)}${s>=1?`${guesser} got it`:`${guesser} guessed <b>${esc(guess)}</b>`}</span></div>`;
 }
 function roundRevealHtml(r){
   const myG=myRole==='a'?r.a_guesses:r.b_guesses,opG=myRole==='a'?r.b_guesses:r.a_guesses;
   const mySelf=myRole==='a'?r.a_self:r.b_self,opSelf=myRole==='a'?r.b_self:r.a_self;
   return '<div class="qvotehint"></div>'+r.question_ids.map((qid,i)=>{const q=QBYID[qid];
-    const ic1=scoreMark(scoreOne(q,myG[i],opSelf[i])), ic2=scoreMark(scoreOne(q,opG[i],mySelf[i]));
-    return `<div class="ovrow"><div class="q"><span>${esc(q.label)}</span>${shareBtn(`shareAnswer('${qid}',${r.round_no})`,'Share their answer')}</div>
-      ${guessLines(ic1,'You guessed',answerText(q,myG[i]),esc(oppName)+' said',answerText(q,opSelf[i]))}
-      ${guessLines(ic2,esc(oppName)+' guessed',answerText(q,opG[i]),'You said',answerText(q,mySelf[i]))}<div class="qvote" data-q="${qid}"></div></div>`;}).join('')+(setTimeout(voteFill,0),'');
+    return `<div class="rq"><div class="q"><span>${esc(q.label)}</span>${shareBtn(`shareAnswer('${qid}',${r.round_no})`,'Share their answer')}</div>
+      <div class="tiles">${tile('them',esc(oppName),answerText(q,opSelf[i]),scoreOne(q,myG[i],opSelf[i]),'You',answerText(q,myG[i]))}
+      ${tile('me','You',answerText(q,mySelf[i]),scoreOne(q,opG[i],mySelf[i]),esc(oppName),answerText(q,opG[i]))}</div><div class="qvote" data-q="${qid}"></div></div>`;}).join('')+(setTimeout(voteFill,0),'');
 }
 // ---------- VOTES ON QUESTIONS ----------
 // In the list of a decided round, each question can be marked +1 or −1: that is how weak
@@ -2243,9 +2255,9 @@ function rematch(){return rematchWith({id:oppId,username:oppName},D.spicy!==fals
 // The name of the score that says how alike two players answer. One place, so the card on an
 // opponent's page and the ranking always call it the same.
 const SCORE_NAME='DeepMatch';
-// Two rankings on one page, switched by two tabs: how well each friend guesses my answers,
-// and how alike each friend and I answer (the same number as on that friend's page). Both
-// rest only on decided rounds, so nothing is shown that a player has not seen yet.
+// Three lists on one page, switched by tabs: all friends, how well we know each other (in both
+// directions, see `LB.by`) and how alike we answer. The numbers are the same as on a friend's
+// page and rest only on decided rounds whose reveal has been opened.
 let LB=null;
 async function leaderboard(tab){
   topRight();spin();
@@ -2262,14 +2274,15 @@ async function lbLoad(){
       if(r.a_correct!=null&&mySelf&&opSelf){const t=tw[oid]=tw[oid]||{name:opName,mine:{},theirs:{}};
         r.question_ids.forEach((qid,i)=>{if(QBYID[qid]&&mySelf[i]!=null&&opSelf[i]!=null){t.mine[qid]=mySelf[i];t.theirs[qid]=opSelf[i];}});}
       const myGuess=meA?r.a_guesses:r.b_guesses;
-      if(r.a_correct!=null&&myGuess&&opSelf){const m=my[oid]=my[oid]||{c:0,t:0};r.question_ids.forEach((qid,i)=>{m.t++;m.c+=scoreOne(QBYID[qid],myGuess[i],opSelf[i]);});}
+      if(r.a_correct!=null&&myGuess&&opSelf){const m=my[oid]=my[oid]||{name:opName,c:0,t:0};r.question_ids.forEach((qid,i)=>{m.t++;m.c+=scoreOne(QBYID[qid],myGuess[i],opSelf[i]);});}
       if(r.a_correct==null||!opGuess||!mySelf)return;acc[oid]=acc[oid]||{name:opName,c:0,t:0};
       r.question_ids.forEach((qid,i)=>{acc[oid].t++;acc[oid].c+=scoreOne(QBYID[qid],opGuess[i],mySelf[i]);});});}
   const pc=x=>x&&x.t?Math.round(x.c/x.t*100):null,per={};[...new Set([...Object.keys(acc),...Object.keys(my)])].forEach(o=>{per[o]={knowsMe:pc(acc[o]),iKnow:pc(my[o])};});
-  const knows=Object.entries(acc).map(([o,s])=>[s.name,s.t?Math.round(s.c/s.t*100):0,s.t,o]).filter(r=>r[2]>0).sort((a,b)=>b[1]-a[1]);
+  const ranking=x=>Object.entries(x).filter(([,f])=>f.t).map(([o,f])=>[f.name,pc(f),f.t,o]).sort((a,b)=>b[1]-a[1]);
+  const knows=ranking(acc),iKnow=ranking(my);
   const twin=Object.entries(tw).map(([o,t])=>{const q=Object.keys(t.mine);let sum=0;q.forEach(x=>{sum+=scoreOne(QBYID[x],t.mine[x],t.theirs[x]);});return [t.name,q.length?Math.round(sum/q.length*100):0,q.length,o];})
     .filter(r=>r[2]>=5).sort((a,b)=>b[1]-a[1]);
-  LB={uid:me.id,tab:LB&&LB.uid===me.id?LB.tab:'knows',knows,twin,per};
+  LB={uid:me.id,tab:LB&&LB.uid===me.id?LB.tab:'knows',knows,iKnow,twin,per,by:LB&&LB.uid===me.id&&LB.by||'knows'};
 }
 function lbTab(t){if(!LB)return;LB.tab=t;lbRender();}
 // Opens a friend's page from one of the lists; "Back" there returns to the same list.
@@ -2277,7 +2290,7 @@ let oppFrom=null;
 let chBack=null;
 function openFriend(oid,tab){const i=OPP.findIndex(g=>g.oid===oid);if(i<0)return;oppFrom=tab;opponentScreen(i);}
 function lbRender(){
-  const tab=LB.tab,rows=tab==='twin'?LB.twin:LB.knows;
+  const tab=LB.tab,rows=tab==='twin'?LB.twin:LB[LB.by];
   let body,line;
   if(tab==='friends'){
     line=OPP.length?'Tap a friend to see your history together.':'';
@@ -2289,7 +2302,9 @@ function lbRender(){
       return `<div class="duel-row" onclick="openFriend('${g.oid}','friends')">${spine(g.name)}<div class="meta"><div class="t">${esc(g.name)}</div><div class="s">${historyText(g)}</div></div>${act}</div>`;}).join('')
       :'<p class="sub center">No friends here yet. Challenge someone to get started.</p>';
   }else{
-    line=tab==='twin'?'How alike you and each friend answer.':'How well each friend guesses your answers.';
+    line=tab==='twin'?'How alike you and each friend answer.':'';
+    if(tab==='knows'&&rows.length)
+      line=`<span class="pick">${[['knows','Who knows you'],['iKnow','Who you know']].map(([k,l])=>`<button class="${LB.by===k?'on':''}" aria-pressed="${LB.by===k}" onclick="LB.by='${k}';lbRender()">${l}</button>`).join('')}</span>`;
     body=rows.length?rows.map(([n,p,,o],i)=>`<div class="lb-row ${i===0?'top':''}" style="cursor:pointer" onclick="openFriend('${o}','${tab}')"><span class="lb-rank">#${i+1}</span><span class="lb-name">${esc(n)}</span><span class="lb-pct">${p}%</span></div>`).join('')
       :`<p class="sub center">${tab==='twin'?`Answer 5 questions with a friend to get your first ${SCORE_NAME}.`:'Finish your first round with a friend to see who knows you best.'}</p>`;
   }
@@ -2347,18 +2362,17 @@ function cheer(points){if(points<1)return;try{if(navigator.vibrate)navigator.vib
 // Label, question and answers form one group a little above the middle of the screen (see
 // `.qmode.ask`). Only Spicy questions carry a label: the other kinds are no ladder any more
 // and tell the player nothing.
-function qScreen({q,mode,name,said,handler,idx,total,res,later}){
+function qScreen({q,mode,name,handler,idx,total,res,later}){
   return `<div class="qmode ${mode} ask${q.fmt==='slider'?' sl':''}">${progHTML(idx,total,res)}<div class="qsp" style="flex-grow:4"></div>
-      <div class="qlabel">${mode==='self'?'About you':'Guess '+esc(name)}</div>
+      <div class="qlabel">${mode==='self'?'About you':`Guess ${esc(name)}’s answer`}</div>
       <div class="qtext">${esc(q.label)}</div>
-      <div id="body" class="qbody">${inputHTML(q,handler,mode,name,said)}</div>
-      ${said!=null&&q.fmt!=='slider'?`<div class="yousaid">You said: <b>${esc(answerText(q,said))}</b></div>`:''}
+      <div id="body" class="qbody">${inputHTML(q,handler,mode,name)}</div>
       ${later?`<div class="qlater">You see ${esc(name)}’s answer once they have played.</div>`:''}
       ${q.fmt==='slider'?'':'<div class="qsp" style="flex-grow:5"></div>'}
     </div>
     <div class="qfoot">${q.lvl===4?`<span class="pill l4">Spicy</span>`:'<span></span>'}${shareBtn(`shareQuestion('${q.id}')`,'Share this question')}</div>`;
 }
-function inputHTML(q,h,mode,name,said){
+function inputHTML(q,h,mode,name){
   if(q.fmt==='binary')return `<div class="binary">${q.options.map((o,i)=>`<button class="opt" data-i="${i}" onclick="onPick('${h}',${i})">${esc(o)}</button>`).join('')}</div>`;
   if(q.fmt==='mc')return `<div class="options">${q.options.map((o,i)=>`<button class="opt" data-i="${i}" onclick="onPick('${h}',${i})">${esc(o)}</button>`).join('')}</div>`;
   // One slider for every scale question: eleven places, stored as 0/10/…/100. A big number
@@ -2368,7 +2382,7 @@ function inputHTML(q,h,mode,name,said){
   // A measure ("How jealous…?") shows 0 to 10 and the line fills from the left. A question
   // with two sides (`sides`) has no "more": it shows the share of the side you lean to with
   // that side under it ("70%" / "passion", in the middle "50%" / "each"), and the line
-  // fills from the middle. While guessing, your own answer is marked under its place.
+  // fills from the middle.
   SCALE={q,v:null,drag:false};
   const e2=ends(q);
   return `<div class="scale${q.sides?' two':''}" id="sldbox"><div class="sld-num" id="sldn"><b>?</b><span>&nbsp;</span></div>
@@ -2376,7 +2390,6 @@ function inputHTML(q,h,mode,name,said){
       onpointerdown="sldDown(event)" onpointermove="sldMove(event)" onpointerup="sldUp(event)" onpointercancel="sldUp(event)" onkeydown="sldKey(event)">
       <div class="sld-line"><div class="sld-fill" id="sldf"></div></div>
       ${[0,10,20,30,40,50,60,70,80,90,100].map(v=>`<i style="left:${v}%"></i>`).join('')}<div class="sld-knob" id="sldk"></div></div>
-    ${said!=null?`<div class="scale-you"><span style="left:${said}%">You</span></div>`:''}
     <div class="sld-ends"><span id="sldl">${esc(e2[0])}</span><span id="sldr">${esc(e2[1])}</span></div></div>
     <div class="scale-cap ask" id="sldv">${mode==='guess'?`Slide to where you think ${esc(name)} is.`:'Slide to where you are.'}</div>
     <div class="qsp" style="flex-grow:1"></div><button class="btn" id="sldgo" disabled onclick="onSlider('${h}')">Continue</button>`;
