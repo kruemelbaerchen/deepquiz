@@ -846,7 +846,6 @@ const ROUND_Q=3;
 const ROUNDS=3, WINS=2, OLD_TARGET=3, RULE_SWITCH=Date.parse('2026-12-13T23:00:00Z');
 function legacy(d){return !!(d&&d.created_at&&Date.parse(d.created_at)<RULE_SWITCH);}
 // played = number of decided rounds in this duel
-function decided(d,played){const a=d.wins_a||0,b=d.wins_b||0;return legacy(d)?Math.max(a,b)>=OLD_TARGET:Math.max(a,b)>=WINS||(played>=ROUNDS&&a!==b);}
 // How a round is called: "Round 2", and past the third round "Decider".
 function rName(n){return legacy(D)||n<=ROUNDS?`Round ${n}`:(n===ROUNDS+1?'Decider':`Decider ${n-ROUNDS}`);}
 function rIn(n){return legacy(D)||n<=ROUNDS?`round ${n}`:'the decider';}
@@ -1007,7 +1006,9 @@ function backSync(){
   if(want&&!BK.armed){BK.armed=true;history.pushState({dq:1},'');}
   else if(!want&&BK.armed){BK.armed=false;BK.dropping=true;history.back();}
 }
-window.addEventListener('popstate',()=>{NAV++;
+// (A back press moves on through the Back button's click or home(), which count as navigation;
+// the app's own history clean-up below must not, or it would stop a screen that is loading.)
+window.addEventListener('popstate',()=>{
   if(BK.dropping){BK.dropping=false;return backSync();}
   if(!BK.armed||(history.state&&history.state.dq))return;
   BK.armed=false;
@@ -1202,7 +1203,7 @@ async function buildOpp(){
   const list=duels||[];
   const activeIds=list.filter(d=>d.status==='active').map(d=>d.id);
   const byDuel={};
-  if(activeIds.length){const {data:rs}=await sb.from('rounds').select('duel_id,round_no,question_ids,a_self,b_self,a_guesses,b_guesses,a_correct,created_at').in('duel_id',activeIds);
+  if(activeIds.length){const {data:rs}=await sb.from('rounds_view').select('duel_id,round_no,question_ids,a_self,b_self,a_guesses,b_guesses,a_correct,created_at').in('duel_id',activeIds);
     (rs||[]).forEach(r=>{(byDuel[r.duel_id]=byDuel[r.duel_id]||[]).push(r);});}
   const groups={};OPP=[];
   list.forEach(d=>{const meA=d.a===me.id,oid=meA?d.b:d.a,oname=meA?d.b_name:d.a_name;
@@ -1386,7 +1387,8 @@ async function opponentScreen(i){
   // asked (that actually happened live: the card spoiled a question one round early).
   let sim='';
   try{
-    const {data:prs}=await sb.from('rounds').select('*').in('duel_id',g.duels.map(d=>d.id));if(moved(tok))return;
+    // oldest first, so a question the two had twice counts with their latest answers (same as lbLoad)
+    const {data:prs}=await sb.from('rounds_view').select('*').in('duel_id',g.duels.map(d=>d.id)).order('created_at');if(moved(tok))return;
     const mine={},theirs={};
     const perDuel={};(prs||[]).forEach(r=>{(perDuel[r.duel_id]=perDuel[r.duel_id]||[]).push(r);});
     Object.entries(perDuel).flatMap(([id,rs])=>{const d=g.duels.find(x=>x.id===id);return d?shownRounds(canonRounds(rs),d):[];}).forEach(r=>{
@@ -1421,12 +1423,15 @@ async function opponentScreen(i){
       sim=`<div class="sim"><div class="line" style="font-size:13px;margin-top:0">Play a few more rounds together to get your ${SCORE_NAME} (${common.length} of 5 questions so far).</div></div>`;
     }
   }catch(e){}
-  const rows=g.duels.map((d,idx)=>{
+  // the latest duels; a long history opens on a tap instead of making the page endless
+  const row=(d,idx)=>{
     const num=g.duels.length-idx, when=dayText(d.updated_at||d.created_at);
     const badge=(g.newsFinal&&d.id===g.newsFinal.id)||(d.status==='active'&&g.newsRound)?'<span class="badge turn">See result</span>'
       :d.status==='active'?(g.kind==='turn'?'<span class="badge turn">Play</span>':'<span class="badge wait">Waiting</span>'):resultBadge(d);
     return `<div class="duel-row" onclick="openDuel('${d.id}')"><div class="meta"><div class="t">${d.status==='active'?'Current duel':'Duel '+num}</div><div class="s">${when}</div></div>${badge}</div>`;
-  }).join('');
+  },SHOWN=5;
+  const rows=g.duels.slice(0,SHOWN).map(row).join('')+(g.duels.length>SHOWN
+    ?`<div hidden>${g.duels.slice(SHOWN).map((d,k)=>row(d,k+SHOWN)).join('')}</div><button class="btn ghost" onclick="this.previousElementSibling.hidden=false;this.remove()">Show all ${g.duels.length} duels</button>`:'');
   let know='';
   try{await lbLoad();const p=LB.per[g.oid];
     if(p&&p.knowsMe!=null&&p.iKnow!=null)know=`<div class="tops know"><div><span class="l">Knows you</span><span class="n">${p.knowsMe}%</span></div><div><span class="l">You know them</span><span class="n">${p.iKnow}%</span></div></div>`;
@@ -1470,7 +1475,7 @@ async function restartDuel(i){
   const g=OPP[i];if(!g||!g.active||g._restarting)return;g._restarting=true;busy('rsBtn',true);
   const id=g.active.id;
   // Look again before ending anything: the other player may have moved, or ended it, since this screen was built.
-  const [{data:d},{data:rs}]=await Promise.all([sb.from('duels').select('*').eq('id',id).maybeSingle(),sb.from('rounds').select('created_at').eq('duel_id',id)]);
+  const [{data:d},{data:rs}]=await Promise.all([sb.from('duels').select('*').eq('id',id).maybeSingle(),sb.from('rounds_view').select('created_at').eq('duel_id',id)]);
   if(d&&d.status==='active'&&idleDays(d,rs)<QUIET_DAYS){toast(`${g.name} has made a move since. The duel goes on.`);return openDuel(id);}
   if(d&&d.status==='active'){
     const {data:done,error}=await sb.from('duels').update({status:'finished',winner:null,updated_at:new Date().toISOString()}).eq('id',id).eq('status','active').select('id');
@@ -1491,7 +1496,7 @@ async function lastSpicy(oid){const {data}=await sb.from('duels').select('spicy'
 // not answered anything in it (checked again by the database write). The other player is not
 // told by a push; on their list the duel simply shows as ended.
 async function declineDuel(){const id=D.id;spin();
-  const {data:r}=await sb.from('rounds').select('b_self,b_guesses').eq('duel_id',id);
+  const {data:r}=await sb.from('rounds_view').select('b_self,b_guesses').eq('duel_id',id);
   if((r||[]).length!==1||(r[0].b_self||[]).length||(r[0].b_guesses||[]).length){toast('You’ve already played in this duel.');return openDuel(id);}
   const {data,error}=await sb.from('duels').update({status:'finished',winner:null,updated_at:new Date().toISOString()}).eq('id',id).eq('b',me.id).eq('status','active').select('id');
   if(error||!data||!data.length){toast('Couldn’t decline. Try again.');return openDuel(id);}
@@ -1638,13 +1643,13 @@ function pickRound(plan,hardUsed,softUsed,spicyOk,first,pre=[]){
 async function usedQuestionsBetween(x,y){
   const {data:ds}=await sb.from('duels').select('id').or(`and(a.eq.${x},b.eq.${y}),and(a.eq.${y},b.eq.${x})`);
   const ids=(ds||[]).map(d=>d.id);if(!ids.length)return new Set();
-  const {data:rs}=await sb.from('rounds').select('question_ids').in('duel_id',ids);
+  const {data:rs}=await sb.from('rounds_view').select('question_ids').in('duel_id',ids);
   return new Set((rs||[]).flatMap(r=>r.question_ids||[]));
 }
 async function recentQuestionsFor(userId,limit=60){
   const {data:ds}=await sb.from('duels').select('id').or(`a.eq.${userId},b.eq.${userId}`);
   const ids=(ds||[]).map(d=>d.id);if(!ids.length)return new Set();
-  const {data:rs}=await sb.from('rounds').select('question_ids,created_at').in('duel_id',ids).order('created_at',{ascending:false}).limit(40);
+  const {data:rs}=await sb.from('rounds_view').select('question_ids,created_at').in('duel_id',ids).order('created_at',{ascending:false}).limit(40);
   const out=new Set();
   for(const r of (rs||[]))for(const q of (r.question_ids||[])){out.add(q);if(out.size>=limit)return out;}
   return out;
@@ -1755,7 +1760,7 @@ async function saveChallenge(){
   const {data:prev}=await sb.from('duels').select('id,status,a').or(pairWith(pc.creatorId)).order('updated_at',{ascending:false});
   const running=(prev||[]).find(d=>d.status==='active');
   // a duel this link started before, whose round could not be saved then: the round goes into it now
-  let empty=null;if(running&&prev.length===1&&running.a===me.id){const {data:rr}=await sb.from('rounds').select('id').eq('duel_id',running.id).limit(1);if(rr&&!rr.length)empty=running;}
+  let empty=null;if(running&&prev.length===1&&running.a===me.id){const {data:rr}=await sb.from('rounds_view').select('id').eq('duel_id',running.id).limit(1);if(rr&&!rr.length)empty=running;}
   if(running&&!empty)return {go:()=>{toast(`You already have a duel running with ${pc.creatorName}.`);duelBack='home';openDuel(running.id);}};
   if(prev&&prev.length&&!empty)return {go:()=>{toast(`You two have played before, so the link round doesn’t count.`);CH={id:pc.creatorId,username:pc.creatorName};chBack=null;challengeConfirm();}};
   const failed={failed:true,go:()=>gpResult()}; // the played round stays here, to try again
@@ -1882,9 +1887,8 @@ async function openDuel(id,go){
   const {data:duel}=await sb.from('duels').select('*').eq('id',id).maybeSingle();if(moved(tok))return;
   if(!duel){toast('Couldn’t load this duel. Check your connection.');return goHome();}
   D=duel;myRole=D.a===me.id?'a':'b';oppId=myRole==='a'?D.b:D.a;oppName=myRole==='a'?D.b_name:D.a_name;
-  let {data:rounds}=await sb.from('rounds').select('*').eq('duel_id',id).order('round_no');if(moved(tok))return;
+  let {data:rounds}=await sb.from('rounds_view').select('*').eq('duel_id',id).order('round_no');if(moved(tok))return;
   RND=canonRounds(rounds);await Promise.all([picksLoad(id),seenLoad()]);if(moved(tok))return;
-  if(D.status!=='finished'&&decided(D,RND.filter(r=>r.a_correct!=null).length))await finishByWins();
   if(D.status==='finished'){
     // the other player closed the last round and with it the duel: reveal that round first
     const fin=[...RND].reverse().find(r=>r.a_correct!=null);
@@ -1892,12 +1896,11 @@ async function openDuel(id,go){
     return duelResult();}
   let cur=RND[RND.length-1];
   if(cur&&roundStage(cur).stage==='done'){
-    let justResolved=false;
-    if(cur.a_correct==null){const ok=await computeResolve(cur);if(moved(tok))return;if(!ok){toast('Couldn’t save the result. Check your connection.');return goHome();}justResolved=true;}
-    if(D.status==='finished'){playRound=cur;return owedReveal(cur)&&!finSeen(D.id)?revealStart(cur):duelResult();}
-    // Show the result screen if this player hasn't seen this round's outcome yet
-    if(justResolved||seenNo()<cur.round_no){playRound=cur;return owedReveal(cur)?revealStart(cur):roundResult(cur);}
-    const nxt=await createNextRound();if(moved(tok))return;if(!nxt){await finishByWins();return duelResult();}
+    // The server scored the round the moment its last answer came in (and ended the duel if
+    // that decided it). Show the result screen if this player hasn't seen this round's outcome yet.
+    if(seenNo()<cur.round_no){playRound=cur;return owedReveal(cur)?revealStart(cur):roundResult(cur);}
+    const nxt=await createNextRound();if(moved(tok))return;
+    if(!nxt){if(D.status==='finished')return duelResult();toast('Couldn’t load this duel. Check your connection.');return goHome();}
     RND.push(nxt);cur=nxt;
   }
   if(!cur&&D.status==='active'){const nxt=await createNextRound();if(moved(tok))return;if(nxt){RND.push(nxt);cur=nxt;}}
@@ -2015,13 +2018,13 @@ function dgRender(){
   ASKNEW=null;
   // No scoreboard here: it cannot change during a turn and it pushed the question down.
   screen.innerHTML=qScreen({q,mode:self?'self':'guess',name:oppName,handler:self?'dgself':'dgguess',idx:DG.idx,total:ROUND_Q,res,
-    later:!self&&DG.targetSelf[DG.idx]==null,picked:pickedBy(r.round_no,q.id)});
+    later:!self&&DG.targetSelf.length<=DG.idx,picked:pickedBy(r.round_no,q.id)});
 }
 async function dgSelf(v){if(!DG||!DG.await||DG.await.k!=='self')return;DG.await=null;
   DG.selfA[DG.idx]=v;
   // persist as a growing prefix; blocked once the round is resolved
   const {data:w,error}=await saveOwn('_self',DG.selfA);
-  if(error){DG.selfA.length=DG.idx;toast('Couldn’t save. Check your connection.');dgRender();return;}
+  if(error){DG.selfA.length=DG.idx;if(error.code==='P0001')return roundChanged();toast('Couldn’t save. Check your connection.');dgRender();return;}
   if(!w.length)return roundChanged();
   if(DG.mode==='interleaved'){DG.phase='guess';dgRender();}
   else if(DG.idx<ROUND_Q-1){DG.idx++;dgRender();}
@@ -2032,15 +2035,19 @@ async function dgGuess(v){if(!DG||!DG.await||DG.await.k!=='guess')return;DG.awai
   // the guess is saved BEFORE the answer is revealed, so quitting and replaying the
   // turn can never re-open a question you have already seen the answer to
   const {data:w,error}=await saveOwn('_guesses',DG.guesses);
-  if(error){DG.guesses.length=DG.idx;toast('Couldn’t save. Check your connection.');dgRender();return;}
+  if(error){DG.guesses.length=DG.idx;if(error.code==='P0001')return roundChanged();toast('Couldn’t save. Check your connection.');dgRender();return;}
   if(!w.length)return roundChanged();
   // Opening a round: the other player has not answered yet, so there is nothing to reveal.
-  if(DG.targetSelf[DG.idx]==null){
+  if(DG.targetSelf.length<=DG.idx){
     markBlind(DG.round);
     if(DG.idx<ROUND_Q-1){DG.idx++;DG.phase=DG.mode==='interleaved'?'self':'guess';dgRender();}else dgSubmit();
     return;}
   // The last guess is in: the turn is complete, so it is saved, the round resolved and the other
   // player told now, while the last answer is on screen. Closing the app there loses nothing.
+  // The server shows their answer (and their guess of mine) only now that this guess is saved.
+  const o=myRole==='a'?'b':'a',{data:now}=await sb.from('rounds_view').select(o+'_self,'+o+'_guesses').eq('id',DG.round.id).maybeSingle();cleanRound(now);
+  if(!now||!now[o+'_self']||now[o+'_self'][DG.idx]==null){toast('Couldn’t load their answer. Check your connection.');return openDuel(D.id,true);}
+  DG.targetSelf=now[o+'_self'];DG.theirG=now[o+'_guesses']||[];
   if(DG.idx===ROUND_Q-1)DG.fin=dgFinish();
   DG.fb={guess:v,actual:DG.targetSelf[DG.idx]};dgRender();}
 function dgFbNext(){if(!DG||!DG.await||DG.await.k!=='fb')return;DG.await=null;
@@ -2064,10 +2071,9 @@ async function dgSubmit(){
 const pgArr=a=>'{'+a.map(x=>'"'+x+'"').join(',')+'}';
 // Saves this player's answers (or guesses) up to the current question, but only onto exactly what
 // was saved before it: a second open copy of the turn, or a redraw, makes it match nothing.
-function saveOwn(col,arr){const k=myRole+col,before=arr.slice(0,DG.idx);
-  let q=sb.from('rounds').update({[k]:arr.slice(0,DG.idx+1)}).eq('id',DG.round.id).is('a_correct',null).eq('question_ids',pgArr(DG.round.question_ids));
-  q=before.length?q.eq(k,JSON.stringify(before)):q.is(k,null);
-  return q.select('id').then(res=>{if(!res.error&&res.data&&res.data.length){
+function saveOwn(col,arr){const k=myRole+col;
+  // the server takes it only as the next answer after what is saved (dq_rounds_guard)
+  return sb.from('rounds').update({[k]:arr.slice(0,DG.idx+1)}).eq('id',DG.round.id).is('a_correct',null).eq('question_ids',pgArr(DG.round.question_ids)).select('id').then(res=>{if(!res.error&&res.data&&res.data.length){
     if(!DG.moved){DG.moved=true;sb.from('duels').update({updated_at:new Date().toISOString()}).eq('id',D.id).eq('status','active').then(()=>{},()=>{});}
     if(col==='_self'){const qid=DG.round.question_ids[DG.idx];sb.from('self_answers').upsert({user_id:me.id,question_id:qid,answer:arr[DG.idx]}).then(()=>{me.answered&&me.answered.add(qid);},()=>{});}}
     return res;});}
@@ -2079,32 +2085,20 @@ async function dgFinish(){
   // Bump so "your turn" duels sort to the top (and a quiet duel wakes up). Only while
   // the duel is still running: the other player may have ended it early in the meantime.
   const {data:live}=await sb.from('duels').update({updated_at:new Date().toISOString()}).eq('id',D.id).eq('status','active').select('id');
-  if(live&&!live.length)return {ended:true};
-  if(DG.mode!=='guess_only'){const ups=r.question_ids.map((qid,i)=>({user_id:me.id,question_id:qid,answer:DG.selfA[i]}));await sb.from('self_answers').upsert(ups);ups.forEach(u=>me.answered&&me.answered.add(u.question_id));}
-  const {data:fresh}=await sb.from('rounds').select('*').eq('id',r.id).maybeSingle();cleanRound(fresh);
+  const {data:fresh}=await sb.from('rounds_view').select('*').eq('id',r.id).maybeSingle();cleanRound(fresh);
   if(!fresh)return {};
-  const done=roundStage(fresh).stage==='done';if(done&&!await computeResolve(fresh))return {};
+  // Not running any more: ended by this very round (the server ends a decided duel with its
+  // last answer), or ended early by the other player.
+  const done=roundStage(fresh).stage==='done';
+  if(live&&!live.length&&!done)return {ended:true};
+  if(DG.mode!=='guess_only'){const ups=r.question_ids.map((qid,i)=>({user_id:me.id,question_id:qid,answer:DG.selfA[i]}));await sb.from('self_answers').upsert(ups);ups.forEach(u=>me.answered&&me.answered.add(u.question_id));}
+  if(done&&!await duelNow())return {};
   if(done&&!wasBlind(fresh))flag('dq_live_'+D.id+'_'+fresh.round_no+'_'+me.id,true);
   tellOpponent(D.id);
   return {fresh,done};
 }
-async function computeResolve(r){
-  let ac=0,bc=0;r.question_ids.forEach((qid,i)=>{ac+=scoreOne(QBYID[qid],r.a_guesses[i],r.b_self[i]);bc+=scoreOne(QBYID[qid],r.b_guesses[i],r.a_self[i]);});
-  const winnerId=ac>bc?D.a:bc>ac?D.b:null;
-  // never swallow this write: if it fails the round is never persisted and the
-  // result screen would loop forever (this bit us with 0.5 scores vs int columns)
-  const {error:resErr}=await sb.from('rounds').update({a_correct:ac,b_correct:bc,winner:winnerId}).eq('id',r.id);
-  // nothing is built on a result that is not saved: the next opening of the duel resolves it again
-  if(resErr)return false;
-  r.a_correct=ac;r.b_correct=bc;r.winner=winnerId;
-  const {data:allR,error:allErr}=await sb.from('rounds').select('*').eq('duel_id',D.id);
-  if(allErr||!allR)return true;
-  let wa=0,wb=0,played=0;canonRounds(allR).forEach(x=>{if(x.winner===D.a)wa++;else if(x.winner===D.b)wb++;if(x.a_correct!=null||x.id===r.id)played++;});
-  let patch={wins_a:wa,wins_b:wb,updated_at:new Date().toISOString()};
-  if(decided({...D,wins_a:wa,wins_b:wb},played)){patch.status='finished';patch.winner=wa>wb?D.a:D.b;}
-  await sb.from('duels').update(patch).eq('id',D.id).eq('status','active');D={...D,...patch}; // an ended duel keeps its score
-  return true;
-}
+// The server scores a round and counts the duel itself (schema_v17); this reads the duel as it now stands.
+async function duelNow(){const {data}=await sb.from('duels').select('*').eq('id',D.id).maybeSingle();if(data)D=data;return !!data;}
 // One guess in a result list: the guess, and under it the real answer. When both read
 // the same, the second line would only repeat the first, so it is left out.
 // One answer as a tile: who said it (name in their colour), the answer large, and below it
@@ -2450,26 +2444,26 @@ async function duelWaiting(r){
   pushOffer();
 }
 async function createNextRound(){
-  if(decided(D,RND.filter(r=>r.a_correct!=null).length))return null;
   const roundNo=(RND.length?Math.max(...RND.map(r=>r.round_no)):0)+1;
   const hard=await usedQuestionsBetween(D.a,D.b);
   RND.forEach(r=>(r.question_ids||[]).forEach(id=>hard.add(id)));
   const soft=await softUsedFor(D.a,D.b),sp=D.spicy!==false,picks=await picksFor(D.a,D.b,hard,sp);
   // the plan goes by the round's position in this duel (old duels can have gaps in round_no)
   const picked=drawWith(roundPlan(RND.length+1,sp),picks,hard,soft,sp,false);
-  if(!picked)return null;
+  // no question left that this pair hasn't had: the duel ends here, without a winner
+  if(!picked){await sb.from('duels').update({status:'finished',updated_at:new Date().toISOString()}).eq('id',D.id).eq('status','active');D={...D,status:'finished'};return null;}
   // list-select, NOT maybeSingle: maybeSingle errors on duplicate rows, which used to make
   // every open insert yet another copy of the same round.
-  const {data:exist}=await sb.from('rounds').select('*').eq('duel_id',D.id).eq('round_no',roundNo);
+  const {data:exist}=await sb.from('rounds_view').select('*').eq('duel_id',D.id).eq('round_no',roundNo);
   if(exist&&exist.length)return canonRounds(exist)[0];
-  const {data:nr,error}=await sb.from('rounds').insert({duel_id:D.id,round_no:roundNo,question_ids:picked}).select().single();
+  const {error}=await sb.from('rounds').insert({duel_id:D.id,round_no:roundNo,question_ids:picked});
   if(!error){await picksUsed(picks,D.id,roundNo);await picksLoad(D.id);}
-  if(error){const {data:ex2}=await sb.from('rounds').select('*').eq('duel_id',D.id).eq('round_no',roundNo);return (ex2&&ex2.length)?canonRounds(ex2)[0]:null;}
-  return nr;
+  // inserted now, or a moment ago by the other player: either way it is read back as saved
+  const {data:nr}=await sb.from('rounds_view').select('*').eq('duel_id',D.id).eq('round_no',roundNo);
+  return (nr&&nr.length)?canonRounds(nr)[0]:null;
 }
-async function finishByWins(){const patch={status:'finished',winner:D.wins_a>D.wins_b?D.a:(D.wins_b>D.wins_a?D.b:null),updated_at:new Date().toISOString()};await sb.from('duels').update(patch).eq('id',D.id);D={...D,...patch};}
 async function duelResult(){
-  const tok=navTok();spin();const {data:rounds,error:rErr}=await sb.from('rounds').select('*').eq('duel_id',D.id).order('round_no');if(moved(tok))return;
+  const tok=navTok();spin();const {data:rounds,error:rErr}=await sb.from('rounds_view').select('*').eq('duel_id',D.id).order('round_no');if(moved(tok))return;
   if(rErr||!rounds){toast('Couldn’t load the result. Check your connection.');return goHome();} // not marked as seen
   RND=canonRounds(rounds);
   const myW=myRole==='a'?D.wins_a:D.wins_b,opW=myRole==='a'?D.wins_b:D.wins_a,iWon=D.winner===me.id,tie=!D.winner;
@@ -2513,7 +2507,7 @@ async function lbLoad(){
   const {data:duels}=await sb.from('duels').select('id,a,b,a_name,b_name,status').or(`a.eq.${me.id},b.eq.${me.id}`);
   const ids=(duels||[]).map(d=>d.id);const dById=Object.fromEntries((duels||[]).map(d=>[d.id,d]));
   const acc={},tw={},my={};
-  if(ids.length){const {data:rsAll}=await sb.from('rounds').select('*').in('duel_id',ids);
+  if(ids.length){const {data:rsAll}=await sb.from('rounds_view').select('*').in('duel_id',ids).order('created_at'); // oldest first: latest answers count
     const perDuel={};(rsAll||[]).forEach(r=>{(perDuel[r.duel_id]=perDuel[r.duel_id]||[]).push(r);});
     Object.entries(perDuel).flatMap(([id,rs])=>dById[id]?shownRounds(canonRounds(rs),dById[id]):[]).forEach(r=>{const d=dById[r.duel_id];const meA=d.a===me.id,oid=meA?d.b:d.a,opName=meA?d.b_name:d.a_name;
       const opGuess=meA?r.b_guesses:r.a_guesses,mySelf=meA?r.a_self:r.b_self,opSelf=meA?r.b_self:r.a_self;
@@ -2830,7 +2824,7 @@ function friendRow(q,{g,s}){
 async function friendsLoad(){
   const byD={},P={};OPP.forEach(g=>{P[g.oid]=new Set();g.duels.forEach(d=>byD[d.id]=g.oid);});
   const ids=Object.keys(byD);
-  const [rs,pk]=await Promise.all([ids.length?sb.from('rounds').select('duel_id,question_ids,a_self,b_self,a_guesses,b_guesses').in('duel_id',ids):{data:[]},
+  const [rs,pk]=await Promise.all([ids.length?sb.from('rounds_view').select('duel_id,question_ids,a_self,b_self,a_guesses,b_guesses').in('duel_id',ids):{data:[]},
     sb.from('question_picks').select('to_user,question_id').eq('from_user',me.id).is('round_no',null)]);
   if(rs.error||pk.error)return null;
   (rs.data||[]).filter(r=>!untouched(r)).forEach(r=>(r.question_ids||[]).forEach(x=>P[byD[r.duel_id]].add(x)));
@@ -2862,9 +2856,9 @@ async function askSheet(qid){const q=QBYID[qid];if(!q||!SOLO)return;closeSheet()
   requestAnimationFrame(()=>{const s=document.getElementById('sheet'),d=document.getElementById('shade');if(s){s.classList.add('on');d.classList.add('on');}});
 }
 function closeSheet(){['sheet','shade'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove();});}
-async function askFriend(qid,oid){let g=OPP.find(x=>x.oid===oid);const q=QBYID[qid];if(!g||!q||!SOLO)return;closeSheet();
+async function askFriend(qid,oid){let g=OPP.find(x=>x.oid===oid);const q=QBYID[qid];if(!g||!q||!SOLO)return;closeSheet();const tok=navTok();
   // what the list showed may be old: the friend may have opened or played the round since
-  await buildOpp();g=OPP.find(x=>x.oid===oid);if(!g||!SOLO)return;
+  await buildOpp();g=OPP.find(x=>x.oid===oid);if(!g||!SOLO||moved(tok))return;
   const st=askState(g,q);
   if(st.off){toast(st.off);return;}
   await sb.from('question_picks').delete().eq('from_user',me.id).eq('to_user',oid).is('round_no',null);
@@ -2874,12 +2868,13 @@ async function askFriend(qid,oid){let g=OPP.find(x=>x.oid===oid);const q=QBYID[q
   if(!g.active){ASKNEW=`New duel with ${g.name}.`;SOLO=null;duelBack='solo';return createDuelWith({id:oid,username:g.name},lastSp(g),true);}
   // the next round is drawn but nobody has touched it: it is drawn again, with this question
   const c=g.cur,ready=st.now&&(!c||c.a_correct!=null||(untouched(c)&&await redrawWith(g.active,c,qid)));
+  if(moved(tok)||!SOLO)return; // the player has moved on meanwhile: the question is asked, nothing more to show
   if(!ready){SOLO.list.forEach((x,k)=>{if(x.id===qid)soloFriends(k);});toast(st.now||/^After/.test(st.sub)?`${g.name} gets it after your current round. You’ll see their answer there.`:`${g.name} gets it in your next round. You’ll see their answer there.`);return;}
   ASKNEW=`Asked ${g.name}.`;SOLO=null;duelBack='solo';openDuel(g.active.id,true);}
 // Draws an untouched round again so that a question just asked opens it (same rules as any
 // draw). Only while neither player has answered anything in it; returns whether it worked.
 async function redrawWith(d,r,qid){try{
-  const {data:rs}=await sb.from('rounds').select('round_no').eq('duel_id',d.id);
+  const {data:rs}=await sb.from('rounds_view').select('round_no').eq('duel_id',d.id);
   // the round's own questions were never played, so they may come again
   const hard=await usedQuestionsBetween(d.a,d.b);(r.question_ids||[]).forEach(x=>hard.delete(x));const first=hard.size===0;
   const soft=await softUsedFor(d.a,d.b),sp=d.spicy!==false,waiting=await picksFor(d.a,d.b,hard,sp);
@@ -2891,8 +2886,8 @@ async function redrawWith(d,r,qid){try{
   const picks=[...rest.filter(p=>p.question_id===qid),...theirs,...rest.filter(p=>p.question_id!==qid)]; // the new one first
   const pos=new Set((rs||[]).map(x=>x.round_no).filter(n=>n<=r.round_no)).size;
   const ids=drawWith(roundPlan(pos,sp),picks,hard,soft,sp,first);if(!ids)return false;
-  const {data,error}=await sb.from('rounds').update({question_ids:ids}).eq('duel_id',d.id).eq('round_no',r.round_no).eq('question_ids',pgArr(r.question_ids))
-    .is('a_self',null).is('b_self',null).is('a_guesses',null).is('b_guesses',null).select('id');
+  // only onto the questions seen here; the server refuses it once anyone has answered (dq_rounds_guard)
+  const {data,error}=await sb.from('rounds').update({question_ids:ids}).eq('duel_id',d.id).eq('round_no',r.round_no).eq('question_ids',pgArr(r.question_ids)).select('id');
   if(error||!data||!data.length)return false;
   await picksUsed(waiting,d.id,r.round_no);
   if(mine.length)await sb.from('question_picks').delete().in('id',mine.map(p=>p.id));
