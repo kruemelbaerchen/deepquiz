@@ -145,7 +145,13 @@
   .fbnote{text-align:center; font-size:13px; color:var(--muted); margin:-8px 0 14px;}
   /* a tapped answer shows for a moment before the next screen replaces it */
   .opt.picked{background:var(--m,var(--text)) !important; color:#fff;}
-  .footer-btn{margin-top:auto; padding-top:18px;} .stack{display:flex; flex-direction:column; gap:10px;}
+  .footer-btn{margin-top:auto; padding-top:18px;}
+  .rfold>summary{list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:center; min-height:44px;}
+  .rfold>summary::-webkit-details-marker{display:none;}
+  .rfold>summary::after{content:'Show'; font-weight:400; text-transform:none; letter-spacing:0; color:var(--muted); font-size:13px; text-decoration:underline; text-decoration-color:var(--soft);}
+  .rfold[open]>summary::after{content:'Hide';}
+  /* on long results the main button stays in reach: it rests on the bottom edge while the page scrolls */
+  .footer-btn.pin{position:sticky; bottom:-22px; margin-bottom:-22px; padding-bottom:22px; padding-top:12px; background:var(--paper); z-index:2;} .stack{display:flex; flex-direction:column; gap:10px;}
   .center{text-align:center;} .mt{margin-top:18px;} .mt2{margin-top:26px;}
   .hint{font-size:12px; color:var(--muted); text-align:center; margin-top:10px; line-height:1.5;}
   .more{font-size:13px; color:var(--muted); text-align:center; margin:16px 0 0; line-height:1.5;}
@@ -156,7 +162,7 @@
   .mks{display:inline-block; vertical-align:-2px; margin-right:5px;}
   .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--track);border-top-color:var(--text);animation:rot 1s linear infinite;margin:46px auto;}
   @keyframes rot{to{transform:rotate(360deg)}}
-  .toast{position:absolute; left:50%; bottom:90px; transform:translateX(-50%) translateY(10px); opacity:0; background:var(--text); color:var(--paper); padding:10px 16px; border-radius:8px; font-size:13px; font-weight:600; transition:.25s; pointer-events:none; max-width:80%; text-align:center;}
+  .toast{position:absolute; left:50%; top:56px; transform:translateX(-50%) translateY(-10px); opacity:0; background:var(--text); color:var(--paper); padding:10px 16px; border-radius:8px; font-size:13px; font-weight:600; transition:.25s; pointer-events:none; max-width:80%; text-align:center;}
   .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
   .linkbox{background:var(--card); border:1px solid var(--soft); border-radius:8px; padding:13px 14px; font-size:14px; color:var(--blue); word-break:break-all; line-height:1.4;}
   /* No avatars: a letter in a circle reads as a profile picture that never got uploaded.
@@ -861,6 +867,10 @@ const screen=document.getElementById('screen'), $top=document.getElementById('to
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const val=id=>{const e=document.getElementById(id);return e?e.value.trim():'';};
 const spin=()=>{screen.innerHTML='<div class="spin"></div>';};
+// Every navigation gets a number. A screen still loading when the player has moved on (a tap,
+// the back key) checks it after each wait and stays away, instead of covering the new screen.
+let NAV=0;const navTok=()=>++NAV,moved=t=>t!==NAV;
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[onclick],button,a'))NAV++;},true);
 // Every scale answer is written the same way, whichever slider it was given on: the free
 // 0-100 slider of the early months, the five steps of a few days (25, 75) or the 0-10 slider
 // of today. A measure reads as a number out of ten ("7/10", an old 67 is "6.7/10"); a question
@@ -885,14 +895,13 @@ function alike(qid){return !!QBYID[qid]&&!QBYID[qid].pair;}
 function scoreOne(q,guess,actual){if(guess==null||actual==null)return 0;if(q.fmt==='slider'){const d=Math.abs(guess-actual);return d<=15?1:d<=30?0.5:0;}return guess===actual?1:0;}
 function baseUrl(){return location.origin+location.pathname;}
 function dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))));}
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);}
-function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('Copied ✓')).catch(()=>toast('Long-press to copy'));else toast('Long-press to copy');}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),Math.min(6000,1800+m.length*45));} // long enough to read
+function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('Copied.')).catch(()=>toast('Long-press to copy'));else toast('Long-press to copy');}
 function busy(id,on){const b=document.getElementById(id);if(b){b.disabled=on;if(on){b.dataset._t=b.textContent;b.textContent='…';}else if(b.dataset._t)b.textContent=b.dataset._t;}}
 // Accounts have no real email: the login address is made from the name, on a domain of DeepQuiz's
-// own that receives no mail, so no password link can ever reach anyone. Accounts made before
-// 16 Dec 2026 used another domain until they are moved over; logging in tries both.
-const LOGIN_DOMAIN='players.deepquiz.app',OLD_LOGIN_DOMAIN='deepquizplayers.com';
-async function emailForUsername(u,dom=LOGIN_DOMAIN){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(u.trim().toLowerCase()));return 'u'+Array.from(new Uint8Array(buf)).slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('')+'@'+dom;}
+// own that receives no mail, so no password link can ever reach anyone.
+const LOGIN_DOMAIN='players.deepquiz.app';
+async function emailForUsername(u){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(u.trim().toLowerCase()));return 'u'+Array.from(new Uint8Array(buf)).slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('')+'@'+LOGIN_DOMAIN;}
 // The name in the top bar opens the account page (password, home screen, log out).
 function topRight(){$top.innerHTML=me&&me.username?`<a class="acct" onclick="accountScreen()">${esc(me.username)}</a>`:'';}
 // stable color per person, derived from the name (no avatars, see .duel-row .spine)
@@ -998,7 +1007,7 @@ function backSync(){
   if(want&&!BK.armed){BK.armed=true;history.pushState({dq:1},'');}
   else if(!want&&BK.armed){BK.armed=false;BK.dropping=true;history.back();}
 }
-window.addEventListener('popstate',()=>{
+window.addEventListener('popstate',()=>{NAV++;
   if(BK.dropping){BK.dropping=false;return backSync();}
   if(!BK.armed||(history.state&&history.state.dq))return;
   BK.armed=false;
@@ -1030,12 +1039,12 @@ function goHome(){pendingChallenge=null;pendingPlayUser=null;pendingDuel=null;cl
 function authScreen(){
   topRight();
   const signup=authMode==='signup';
-  const ctx=pendingPlayUser?`<p class="sub mt">Create an account to duel <b style="color:var(--accent)">${esc(pendingPlayUser)}</b>.</p>`
+  const ctx=pendingPlayUser?`<p class="sub mt">${signup?'Create an account':'Log in'} to duel <b style="color:var(--accent)">${esc(pendingPlayUser)}</b>.</p>`
     :`<p class="sub mt">Deep questions, spicy questions. Find out who really knows you.</p>`;
   screen.innerHTML=`<div class="mt"><h1>Deep<span style="color:var(--accent)">Quiz</span></h1>${ctx}</div>
     <div class="mt2 stack">
-      <input class="field" id="username" placeholder="Username (shown to friends)" maxlength="24" autocomplete="off">
-      <input class="field" id="password" placeholder="Password (at least 6 characters)" type="password" autocomplete="${signup?'new-password':'current-password'}">
+      <input class="field" id="username" placeholder="${signup?'Username (shown to friends)':'Username'}" maxlength="24" autocomplete="off">
+      <input class="field" id="password" placeholder="${signup?'Password (at least 6 characters)':'Password'}" type="password" autocomplete="${signup?'new-password':'current-password'}">
     </div><div class="err" id="autherr"></div>
     <div class="footer-btn stack">
       <button class="btn" id="authBtn">${signup?'Create account':'Log in'}</button>
@@ -1079,12 +1088,7 @@ async function loginKeyFor(typed){
   }catch(e){}
   return typed;
 }
-// Logs in with the address on DeepQuiz's own domain, else with the one an older account still has.
-async function signInKey(key,password){
-  const res=await sb.auth.signInWithPassword({email:await emailForUsername(key),password});
-  if(!res.error||res.error.status!==400)return res;
-  const old=await sb.auth.signInWithPassword({email:await emailForUsername(key,OLD_LOGIN_DOMAIN),password});
-  return old.error?res:old;}
+async function signInKey(key,password){return sb.auth.signInWithPassword({email:await emailForUsername(key),password});}
 async function doLogin(){
   const username=val('username'),password=val('password');setErr('');
   if(!username||!password)return setErr('Enter your username and password.');
@@ -1130,15 +1134,20 @@ const ADMIN_NAME='David';
 function forgotScreen(){
   const typed=val('username');topRight();
   screen.innerHTML=`<div class="mt2"><h2>Forgot your password?</h2>
-    <p class="sub mt" style="margin-bottom:16px">DeepQuiz doesn’t know your email address, so it can’t send you a reset link. ${ADMIN_NAME} can give you a temporary password. Send him your username, log in with the password he gives you, and you’ll be asked to choose a new one.</p>
-    <input class="field" id="username" maxlength="24" placeholder="Your username" autocomplete="off"></div>
+    <p class="sub mt" style="margin-bottom:16px">DeepQuiz doesn’t know your email address, so it can’t send you a reset link. ${ADMIN_NAME} can give you a temporary password. Leave your username and how he can reach you. Log in with the password he gives you, and you’ll be asked to choose a new one.</p>
+    <input class="field" id="username" maxlength="24" placeholder="Your username" autocomplete="off">
+    <input class="field" id="contact" maxlength="120" placeholder="How can ${ADMIN_NAME} reach you? Phone, Instagram…" autocomplete="off"></div>
     <div class="err" id="autherr"></div>
-    <div class="footer-btn stack"><button class="btn" id="fgBtn">Message ${ADMIN_NAME}</button>
+    <div class="footer-btn stack"><button class="btn" id="fgBtn">Send request</button>
       <button class="btn ghost" onclick="authScreen()">Back</button></div>`;
   document.getElementById('username').value=typed;
-  document.getElementById('fgBtn').onclick=()=>{const n=val('username');setErr('');
+  document.getElementById('fgBtn').onclick=async()=>{const n=val('username'),c=val('contact');setErr('');
     if(!n)return setErr('Enter your username first.');
-    shareOut(`I forgot my DeepQuiz password. My username is ${n}. Can you give me a temporary one?`);};
+    if(c.length<3)return setErr(`Say how ${ADMIN_NAME} can reach you.`);
+    busy('fgBtn',true);const {error}=await sb.from('help_requests').insert({username:n,contact:c});busy('fgBtn',false);
+    if(error)return setErr(/too many/i.test(error.message||'')?'Your request is already in. Please wait for an answer.':'Couldn’t send it. Check your connection and try again.');
+    screen.innerHTML=`<div class="mt2"><h2>Request sent</h2><p class="sub mt">${ADMIN_NAME} will get back to you with a temporary password. When you log in with it, you choose a new one.</p></div>
+      <div class="footer-btn"><button class="btn" onclick="authScreen()">Back to login</button></div>`;};
 }
 function passwordScreen(forced){
   topRight();
@@ -1309,8 +1318,8 @@ function foldHTML(key,title,rows){
 function foldTap(btn,key){FOLD[key]=!FOLD[key];btn.parentElement.classList.toggle('open',FOLD[key]);btn.setAttribute('aria-expanded',FOLD[key]);
   try{localStorage.setItem('dq_fold',JSON.stringify({waiting:FOLD.waiting,quiet:FOLD.quiet}));}catch(e){}}
 async function home(){
-  duelBack='home';oppFrom=null;chBack=null;closeSheet();topRight();clearHash();spin();
-  await Promise.all([buildOpp(),soloLoad()]);
+  duelBack='home';oppFrom=null;chBack=null;closeSheet();topRight();clearHash();const tok=navTok();spin();
+  await Promise.all([buildOpp(),soloLoad()]);if(moved(tok))return;
   // A row badged "Play" goes straight into the duel: that is what the badge promises,
   // and the person overview is one "Back" away from there. Rows with nothing to play
   // open the overview instead, where the interesting things (similarity, history) are.
@@ -1368,7 +1377,8 @@ function finishedCount(g){return g.w+g.l+g.dr;}
 function h2hText(g){return historyText(g)+(finishedCount(g)&&g.active?' · one running':'');}
 // per-person overview: head-to-head, current duel, full history
 async function opponentScreen(i){
-  const g=OPP[i];if(!g)return;topRight();$top.textContent='';spin();
+  const g=OPP[i];if(!g)return;topRight();$top.textContent='';const tok=navTok();spin();
+  duelBack='friend'; // a duel opened from this page leads back here
   // Similarity profile: "how similar ARE we", as opposed to the duel's "how well do
   // you KNOW me". Source is strictly this pair's RESOLVED rounds: both players have
   // already seen those answers in the reveal. Never use self_answers here! They span
@@ -1376,7 +1386,7 @@ async function opponentScreen(i){
   // asked (that actually happened live: the card spoiled a question one round early).
   let sim='';
   try{
-    const {data:prs}=await sb.from('rounds').select('*').in('duel_id',g.duels.map(d=>d.id));
+    const {data:prs}=await sb.from('rounds').select('*').in('duel_id',g.duels.map(d=>d.id));if(moved(tok))return;
     const mine={},theirs={};
     const perDuel={};(prs||[]).forEach(r=>{(perDuel[r.duel_id]=perDuel[r.duel_id]||[]).push(r);});
     Object.entries(perDuel).flatMap(([id,rs])=>{const d=g.duels.find(x=>x.id===id);return d?shownRounds(canonRounds(rs),d):[];}).forEach(r=>{
@@ -1426,7 +1436,7 @@ async function opponentScreen(i){
   // button and restarting is a link, so there are never three buttons stacked.
   let primary,note='';
   if(g.newsFinal||g.newsRound)primary=`<button class="btn" onclick="openDuel('${(g.newsFinal||g.active).id}')">See the result</button>`;
-  else if(!g.active)primary=`<button class="btn" onclick="oppRematch(${i})">Rematch ${esc(g.name)}</button>`;
+  else if(!g.active)primary=`${spicyRow(lastSp(g))}<button class="btn" onclick="oppRematch(${i})">Rematch ${esc(g.name)}</button>`;
   else if(g.quiet&&g.kind!=='turn'){
     primary=`<button class="btn" onclick="restartScreen(${i})">Start over</button>`;
     note=`<p class="hint" style="margin-bottom:10px">No move in the current duel for ${idleText(g.idle)}. <a onclick="nudge()" style="cursor:pointer;text-decoration:underline">Send a nudge</a>, or start over.</p>`;
@@ -1475,16 +1485,27 @@ async function runningWith(id){
   const {data}=await sb.from('duels').select('id').or(pairWith(id)).eq('status','active').order('updated_at',{ascending:false}).limit(1);
   return data&&data.length?data[0].id:null;}
 // A new duel right away, with the spicy setting of the last one; a running one is opened instead.
+// Spicy, where nobody is asked: as in the pair's last duel; off for two people who never played.
+async function lastSpicy(oid){const {data}=await sb.from('duels').select('spicy').or(pairWith(oid)).order('updated_at',{ascending:false}).limit(1);return !!(data&&data[0]&&data[0].spicy!==false);}
+// Declining a duel the other player started: it ends without a winner, only while this player has
+// not answered anything in it (checked again by the database write). The other player is not
+// told by a push; on their list the duel simply shows as ended.
+async function declineDuel(){const id=D.id;spin();
+  const {data:r}=await sb.from('rounds').select('b_self,b_guesses').eq('duel_id',id);
+  if((r||[]).length!==1||(r[0].b_self||[]).length||(r[0].b_guesses||[]).length){toast('You’ve already played in this duel.');return openDuel(id);}
+  const {data,error}=await sb.from('duels').update({status:'finished',winner:null,updated_at:new Date().toISOString()}).eq('id',id).eq('b',me.id).eq('status','active').select('id');
+  if(error||!data||!data.length){toast('Couldn’t decline. Try again.');return openDuel(id);}
+  toast(`Declined. ${oppName} can challenge you again any time.`);goHome();}
 async function rematchWith(opp,spicy){spin();const run=await runningWith(opp.id);return run?openDuel(run):createDuelWith(opp,spicy,true);}
-function oppRematch(i){const g=OPP[i];if(g)return rematchWith({id:g.oid,username:g.name},!(g.duels[0]&&g.duels[0].spicy===false));}
+function oppRematch(i){const g=OPP[i];if(g)return rematchWith({id:g.oid,username:g.name},spicyPick(lastSp(g)));}
 
 // ---------- CHALLENGE / INVITE ----------
 // On the challenge page, in the list and in the search: one of two things can be done.
 function challengeBadge(g){return g&&friendState(g)!=='duel'?'<span class="badge wait">Continue</span>':'<span class="badge turn">Duel</span>';}
 async function challengeScreen(){duelBack='home';
   chBack=null;screen.classList.remove('searching');
-  topRight();spin();
-  await buildOpp();
+  topRight();const tok=navTok();spin();
+  await buildOpp();if(moved(tok))return;
   // This page has one purpose, starting a new duel, and no words beyond its controls: search
   // for a player (results right under the field), all friends, and the invite link for anyone
   // who is not here yet, where every page has its main button. A friend can be challenged
@@ -1535,10 +1556,11 @@ function challengeConfirm(){
     <div style="width:56px;height:5px;border-radius:99px;margin:0 auto 14px;background:hsl(${hueFor(u.username)} 62% 46%)"></div>
     <h2>Duel <span style="color:${nameTint(u.username)}">${esc(u.username)}</span>?</h2>
     <p class="sub">You start: answer about yourself, then guess what they’ll say. First to win two rounds wins.</p></div>
-    <label class="spicy-row mt"><input type="checkbox" id="spicyTog" checked> <span>Include <b class="l4">Spicy</b> questions</span></label>
+    ${spicyRow(false).replace('<input','<input onchange="this.dataset.set=1"')}
     <div class="footer-btn stack"><button class="btn" id="chGo">Start the duel</button>
       <button class="btn ghost" onclick="${chBack?`leaderboard('${chBack}')`:'challengeScreen()'}">Back</button></div>`;
-  document.getElementById('chGo').onclick=()=>{const t=document.getElementById('spicyTog'),spicy=t?t.checked:true;busy('chGo',true);createDuelWith(u,spicy,true);};
+  document.getElementById('chGo').onclick=()=>{const t=document.getElementById('spicyTog'),spicy=!!(t&&t.checked);busy('chGo',true);createDuelWith(u,spicy,true);};
+  lastSpicy(u.id).then(v=>{const t=document.getElementById('spicyTog');if(t&&!t.dataset.set)t.checked=v;},()=>{});
 }
 async function setupLink(qid){ // link questions = a first round without Spicy, and fresh for me
   spin();const soft=await recentQuestionsFor(me.id);SOLO=null; // qid: a question asked from Solo comes first
@@ -1550,7 +1572,8 @@ async function setupLink(qid){ // link questions = a first round without Spicy, 
     if(data&&data.answer!=null){SU.answers[0]=data.answer;SU.idx=1;await sb.from('self_answers').upsert({user_id:me.id,question_id:qid,answer:data.answer});if(me.answered)me.answered.add(qid);}}catch(e){}}
   suRender();if(SU.idx)toast(`Your answer is in. ${SU.ids.length-1} more, then your link.`);}
 function suRender(){const q=QBYID[SU.ids[SU.idx]];SU.await=true;$top.textContent=`Your challenge · ${SU.idx+1}/${SU.ids.length}`;
-  screen.innerHTML=qScreen({q,mode:'self',handler:'su',idx:SU.idx,total:SU.ids.length});}
+  screen.innerHTML=qScreen({q,mode:'self',handler:'su',idx:SU.idx,total:SU.ids.length})
+    +`<div class="footer-btn"><button class="btn ghost" onclick="SU=null;goHome()">Cancel</button></div>`;}
 async function suAnswer(v){if(!SU||!SU.await)return;SU.await=false;
   SU.answers[SU.idx]=v;const qid=SU.ids[SU.idx];await sb.from('self_answers').upsert({user_id:me.id,question_id:qid,answer:v});if(me.answered)me.answered.add(qid);
   if(SU.idx<SU.ids.length-1){SU.idx++;suRender();}else linkReady();}
@@ -1631,7 +1654,7 @@ async function softUsedFor(x,y){
   return new Set([...rx,...ry]);
 }
 async function createDuelWith(opp,spicy,start){
-  if(spicy==null){const t=document.getElementById('spicyTog');spicy=t?t.checked:true;}
+  if(spicy==null)spicy=await lastSpicy(opp.id);
   let {data:duel,error}=await sb.from('duels').insert({a:me.id,b:opp.id,a_name:me.username,b_name:opp.username,spicy}).select().single();
   // the other player may have started one at the same moment: then that one is opened
   if(error){const run=await runningWith(opp.id);if(run){if(duelBack!=='solo')duelBack='home';return openDuel(run,start);}
@@ -1643,7 +1666,7 @@ async function createDuelWith(opp,spicy,start){
   if(!rErr)await picksUsed(picks,duel.id,1);
   // no round yet: opening the duel later draws it (openDuel), so the duel is not stuck
   if(rErr){toast('Couldn’t start the duel. Try again.');return challengeScreen();}
-  if(duelBack!=='solo')duelBack='home';
+  if(duelBack!=='solo'&&duelBack!=='friend')duelBack='home';
   await openDuel(duel.id);
   // The player has just said "start": go straight to the first question instead of
   // showing a screen with a second start button.
@@ -1659,7 +1682,7 @@ async function routeChallenge(ch){
     // knowing who opens the link, so they could repeat questions this pair already had
     // (invariant D5). A regular duel draws with the proper exclusions instead.
     const {data:hist}=await sb.from('duels').select('id').or(pairWith(ch.id)).limit(1);
-    if(hist&&hist.length){toast(`You and ${ch.n} have played before. Starting a fresh duel.`);return createDuelWith({id:ch.id,username:ch.n},true);}
+    if(hist&&hist.length){toast(`You and ${ch.n} have played before.`);CH={id:ch.id,username:ch.n};chBack=null;return challengeConfirm();}
   }
   guestPlay(ch);
 }
@@ -1681,7 +1704,7 @@ function guestPlay(ch){
   topRight();
   screen.innerHTML=`<div class="mt2 center">${big('berg')}<h2><span style="color:var(--accent)">${esc(ch.n)}</span> challenged you</h2>
     <p class="sub mt">${ROUND_Q} questions. You answer each one for <b>yourself</b>, then guess what <b>${esc(ch.n)}</b> said.</p></div>
-    <div class="footer-btn"><button class="btn" onclick="gpRender()">Play</button><p class="hint">No account needed.</p></div>`;
+    <div class="footer-btn"><button class="btn" onclick="gpRender()">Play</button>${me&&me.username?'':'<p class="hint">No account needed.</p>'}</div>`;
 }
 function gpRender(){
   const q=QBYID[GP.ch.q[GP.idx]];
@@ -1689,7 +1712,7 @@ function gpRender(){
   if(GP.fb){
     GP.await={k:'fb'};
     screen.innerHTML=`${fbHTML(q,GP.fb.guess,GP.fb.actual,GP.ch.n,GP.idx,gpTally())}
-      <div class="footer-btn"><button class="btn" onclick="gpFbNext()">${GP.idx<ROUND_Q-1?'Next question':'See my score'}</button></div>`;
+      <div class="footer-btn pin"><button class="btn" onclick="gpFbNext()">${GP.idx<ROUND_Q-1?'Next question':'See my score'}</button></div>`;
     cheer(scoreOne(q,GP.fb.guess,GP.fb.actual));
     return;
   }
@@ -1716,10 +1739,10 @@ async function gpResult(){
   // Logged in: the round is saved and sent right away, never behind an extra button.
   let sent=null;if(loggedIn){spin();sent=await saveChallenge();GP.go=sent.go;}
   $top.textContent='Round 1';
-  screen.innerHTML=`<div class="center mt"><div class="bigmark">${ch.q.map((qid,i)=>{const s=scoreOne(QBYID[qid],GP.guesses[i],ch.a[i]);return mark(s>=1?'hit':s>0?'half':'miss',44);}).join('')}</div><h2>You know ${esc(ch.n)} ${c}/${ROUND_Q}</h2>
+  screen.innerHTML=`<div class="center mt"><div class="bigmark">${ch.q.map((qid,i)=>{const s=scoreOne(QBYID[qid],GP.guesses[i],ch.a[i]);return mark(s>=1?'hit':s>0?'half':'miss',44);}).join('')}</div><h2>${c} of ${ROUND_Q} right<br>about ${esc(ch.n)}</h2>
     <p class="sub">${sent?(sent.sent?`Your answers are on their way. Now ${esc(ch.n)} guesses them. First to win two rounds wins.`:sent.failed?'Your round couldn’t be saved yet. Check your connection and try again.':''):'Create an account to keep the duel going. First to win two rounds wins.'}</p></div>
     <div class="section-t">Your guesses</div>${ov}
-    <div class="footer-btn"><button class="btn" onclick="${loggedIn?'GP.go()':'authScreen()'}">${loggedIn?(sent.failed?'Try again':'Continue'):'Create my account'}</button></div>`;
+    <div class="footer-btn pin"><button class="btn" onclick="${loggedIn?'GP.go()':'authScreen()'}">${loggedIn?(sent.failed?'Try again':'Continue'):'Create my account'}</button></div>`;
 }
 async function finalizeChallenge(){spin();(await saveChallenge()).go();}
 // Saves a played invite link as the first round of a new duel and tells the creator.
@@ -1734,10 +1757,10 @@ async function saveChallenge(){
   // a duel this link started before, whose round could not be saved then: the round goes into it now
   let empty=null;if(running&&prev.length===1&&running.a===me.id){const {data:rr}=await sb.from('rounds').select('id').eq('duel_id',running.id).limit(1);if(rr&&!rr.length)empty=running;}
   if(running&&!empty)return {go:()=>{toast(`You already have a duel running with ${pc.creatorName}.`);duelBack='home';openDuel(running.id);}};
-  if(prev&&prev.length&&!empty)return {go:()=>{toast(`You and ${pc.creatorName} have played before. Starting a fresh duel.`);createDuelWith({id:pc.creatorId,username:pc.creatorName},true);}};
+  if(prev&&prev.length&&!empty)return {go:()=>{toast(`You two have played before, so the link round doesn’t count.`);CH={id:pc.creatorId,username:pc.creatorName};chBack=null;challengeConfirm();}};
   const failed={failed:true,go:()=>gpResult()}; // the played round stays here, to try again
   let duel=empty;
-  if(!duel){const {data,error}=await sb.from('duels').insert({a:me.id,b:pc.creatorId,a_name:me.username,b_name:pc.creatorName}).select().single();if(error)return failed;duel=data;}
+  if(!duel){const {data,error}=await sb.from('duels').insert({a:me.id,b:pc.creatorId,a_name:me.username,b_name:pc.creatorName,spicy:false}).select().single();if(error)return failed;duel=data;}
   const {error:rErr}=await sb.from('rounds').insert({duel_id:duel.id,round_no:1,question_ids:pc.qids,a_self:pc.guestSelf,a_guesses:pc.guestGuesses,b_self:pc.creatorSelf});
   if(rErr)return failed;
   flag('dq_live_'+duel.id+'_1_'+me.id,true); // the guest has already seen their guesses answered
@@ -1855,12 +1878,12 @@ function duelHeader(){
 // go = the player has just asked to play on (from a result screen): if it is their turn,
 // the first question follows without a second start button.
 async function openDuel(id,go){
-  spin();
-  const {data:duel}=await sb.from('duels').select('*').eq('id',id).maybeSingle();
-  if(!duel){toast('Duel not found');return goHome();}
+  const tok=navTok();spin();
+  const {data:duel}=await sb.from('duels').select('*').eq('id',id).maybeSingle();if(moved(tok))return;
+  if(!duel){toast('Couldn’t load this duel. Check your connection.');return goHome();}
   D=duel;myRole=D.a===me.id?'a':'b';oppId=myRole==='a'?D.b:D.a;oppName=myRole==='a'?D.b_name:D.a_name;
-  let {data:rounds}=await sb.from('rounds').select('*').eq('duel_id',id).order('round_no');
-  RND=canonRounds(rounds);await Promise.all([picksLoad(id),seenLoad()]);
+  let {data:rounds}=await sb.from('rounds').select('*').eq('duel_id',id).order('round_no');if(moved(tok))return;
+  RND=canonRounds(rounds);await Promise.all([picksLoad(id),seenLoad()]);if(moved(tok))return;
   if(D.status!=='finished'&&decided(D,RND.filter(r=>r.a_correct!=null).length))await finishByWins();
   if(D.status==='finished'){
     // the other player closed the last round and with it the duel: reveal that round first
@@ -1870,14 +1893,14 @@ async function openDuel(id,go){
   let cur=RND[RND.length-1];
   if(cur&&roundStage(cur).stage==='done'){
     let justResolved=false;
-    if(cur.a_correct==null){if(!await computeResolve(cur)){toast('Couldn’t save the result. Check your connection.');return goHome();}justResolved=true;}
+    if(cur.a_correct==null){const ok=await computeResolve(cur);if(moved(tok))return;if(!ok){toast('Couldn’t save the result. Check your connection.');return goHome();}justResolved=true;}
     if(D.status==='finished'){playRound=cur;return owedReveal(cur)&&!finSeen(D.id)?revealStart(cur):duelResult();}
     // Show the result screen if this player hasn't seen this round's outcome yet
     if(justResolved||seenNo()<cur.round_no){playRound=cur;return owedReveal(cur)?revealStart(cur):roundResult(cur);}
-    const nxt=await createNextRound();if(!nxt){await finishByWins();return duelResult();}
+    const nxt=await createNextRound();if(moved(tok))return;if(!nxt){await finishByWins();return duelResult();}
     RND.push(nxt);cur=nxt;
   }
-  if(!cur&&D.status==='active'){const nxt=await createNextRound();if(nxt){RND.push(nxt);cur=nxt;}}
+  if(!cur&&D.status==='active'){const nxt=await createNextRound();if(moved(tok))return;if(nxt){RND.push(nxt);cur=nxt;}}
   if(!cur){toast('Couldn’t load this duel. Check your connection.');return goHome();}
   playRound=cur;
   // The player who finishes a round usually starts the next one in the same sitting, so
@@ -1886,7 +1909,7 @@ async function openDuel(id,go){
   const lastDone=[...RND].reverse().find(r=>r.a_correct!=null);
   if(lastDone&&lastDone!==cur&&seenNo()<lastDone.round_no)return owedReveal(lastDone)?revealStart(lastDone):roundResult(lastDone);
   if(go&&onTurn(roundStage(cur),myRole))return dgStart();
-  const nx=!onTurn(roundStage(cur),myRole)?await nextTurnDuel(D.id):null;
+  const nx=!onTurn(roundStage(cur),myRole)?await nextTurnDuel(D.id):null;if(moved(tok))return;
   if(!D||D.id!==id)return;
   matchScreen(cur,nx);
 }
@@ -1919,7 +1942,10 @@ function matchScreen(cur,nx){
       :(st.stage==='s_guess'||selfDone)?`${esc(oppName)} has answered. Guess what they said to finish ${rIn(dispNo(cur))}.`
       :st.stage==='c_play'?`${esc(oppName)} has played ${rIn(dispNo(cur))}. Answer about yourself and guess what they said.`
       :`Answer about yourself, then guess what ${esc(oppName)} said.`;
+    // a duel someone else started, before this player has given a single answer, may be declined
+    const canDecline=D.b===me.id&&RND.length===1&&fresh&&!myGn;
     action=`<button class="btn" onclick="dgStart()">${midway?`Continue ${rIn(dispNo(cur))}`:label}</button>
+      ${canDecline?`<button class="btn ghost" onclick="declineDuel()">Not now</button>`:''}
       <button class="btn ghost" onclick="backToOpponent()">Back</button>`;
   } else {
     head=`Waiting for ${esc(oppName)}`;
@@ -1978,7 +2004,7 @@ function dgRender(){
   if(DG.fb){
     DG.await={k:'fb'};
     screen.innerHTML=`${fbHTML(q,DG.fb.guess,DG.fb.actual,oppName,DG.idx,res,aboutMe(r,DG.idx,DG.guesses,DG.targetSelf,DG.theirG,DG.selfA))}
-      <div class="footer-btn"><button class="btn" onclick="dgFbNext()">${DG.idx<ROUND_Q-1?'Next question':decides?'See the round result':'Finish my turn'}</button></div>`;
+      <div class="footer-btn pin"><button class="btn" onclick="dgFbNext()">${DG.idx<ROUND_Q-1?'Next question':decides?'See the round result':'Finish my turn'}</button></div>`;
     cheer(scoreOne(q,DG.fb.guess,DG.fb.actual));
     return;
   }
@@ -2353,7 +2379,7 @@ function revealRender(){
   const res=myG.slice(0,i+1).map((g,k)=>scoreOne(QBYID[r.question_ids[k]],g,opSelf[k]));
   RV.wait=true;
   screen.innerHTML=`${fbHTML(q,myG[i],opSelf[i],oppName,i,res,aboutMe(r,i,myG,opSelf,opG,mySelf))}
-    <div class="footer-btn"><button class="btn" onclick="revealNext()">${i<ROUND_Q-1?'Next question':'See the round result'}</button></div>`;
+    <div class="footer-btn pin"><button class="btn" onclick="revealNext()">${i<ROUND_Q-1?'Next question':'See the round result'}</button></div>`;
   cheer(scoreOne(q,myG[i],opSelf[i]));
 }
 function revealNext(){if(!RV||!RV.wait)return;RV.wait=false;
@@ -2378,10 +2404,10 @@ function roundResult(r){
   const perfect=myC===ROUND_Q;
   screen.innerHTML=`<div class="center mt">${big(tie?'level':iWon?'starMe':'starThem')}
     <h2>${tie?'Round tied':iWon?'You win the round!':esc(oppName)+' wins the round'}</h2>
-    <p class="sub">You ${myC} · ${esc(oppName)} ${opC}${perfect?' · <b class="perfect">a perfect round</b>':''}</p></div>${duelDots(true)}
+    <p class="sub">You ${myC} · ${esc(oppName)} ${opC}${perfect?'<br><b class="perfect">You got all three.</b>':''}</p></div>${duelDots(true)}
     ${next?`<p class="sub center" style="margin:2px 0 4px">${next}</p>`:''}
     <div class="section-t">This round</div>${roundRevealHtml(r)}<div id="moreOffer"></div>
-    <div class="footer-btn stack">${finished?`<button class="btn" onclick="duelResult()">See the final result</button>`:`<button class="btn" onclick="openDuel('${D.id}',true)">${label}</button>
+    <div class="footer-btn stack pin">${finished?`<button class="btn" onclick="duelResult()">See the final result</button>`:`<button class="btn" onclick="openDuel('${D.id}',true)">${label}</button>
       <button class="btn ghost" onclick="backToOpponent()">Back</button>`}</div>`;
   if(!finished)moreOffer();
 }
@@ -2397,12 +2423,15 @@ async function moreOffer(){
 }
 // After a move there is always something to do next: another duel where it is your turn,
 // or a nudge and a new challenge. At most two actions plus Back.
+// What to offer next while waiting: an unseen result first (as on Home), else a duel on your turn.
 async function nextTurnDuel(exceptId){try{await buildOpp();}catch(e){return null;}
-  return OPP.find(g=>g.kind==='turn'&&g.active&&g.active.id!==exceptId)||null;}
+  const news=OPP.find(g=>(g.newsFinal&&g.newsFinal.id!==exceptId)||(g.newsRound&&g.active&&g.active.id!==exceptId));
+  if(news)return {name:news.name,id:(news.newsFinal||news.active).id,result:true};
+  const g=OPP.find(g=>g.kind==='turn'&&g.active&&g.active.id!==exceptId);return g?{name:g.name,id:g.active.id}:null;}
 function waitButtons(nx,r){
   // when all that is left in the round is their guess, the nudge says so
   const o=myRole==='a'?'b':'a',full=x=>x&&x.length===r.question_ids.length,onlyGuess=full(r[o+'_self'])&&full(r[myRole+'_self'])?1:0;
-  return (nx?`<button class="btn" onclick="duelBack='home';openDuel('${nx.active.id}')">Next duel: ${esc(nx.name)}</button>
+  return (nx?`<button class="btn" onclick="duelBack='home';openDuel('${nx.id}')">${nx.result?'See result':'Next duel'}: ${esc(nx.name)}</button>
       <button class="btn secondary" onclick="nudge(${onlyGuess})">Nudge ${esc(oppName)}</button>`
     :`<button class="btn" onclick="nudge(${onlyGuess})">Nudge ${esc(oppName)}</button>
       <button class="btn secondary" onclick="challengeScreen()">Challenge someone else</button>`)
@@ -2440,15 +2469,18 @@ async function createNextRound(){
 }
 async function finishByWins(){const patch={status:'finished',winner:D.wins_a>D.wins_b?D.a:(D.wins_b>D.wins_a?D.b:null),updated_at:new Date().toISOString()};await sb.from('duels').update(patch).eq('id',D.id);D={...D,...patch};}
 async function duelResult(){
-  spin();const {data:rounds}=await sb.from('rounds').select('*').eq('duel_id',D.id).order('round_no');RND=canonRounds(rounds);
+  const tok=navTok();spin();const {data:rounds,error:rErr}=await sb.from('rounds').select('*').eq('duel_id',D.id).order('round_no');if(moved(tok))return;
+  if(rErr||!rounds){toast('Couldn’t load the result. Check your connection.');return goHome();} // not marked as seen
+  RND=canonRounds(rounds);
   const myW=myRole==='a'?D.wins_a:D.wins_b,opW=myRole==='a'?D.wins_b:D.wins_a,iWon=D.winner===me.id,tie=!D.winner;
-  const {data:all}=await sb.from('duels').select('*').or(pairWith(oppId));
+  const {data:all}=await sb.from('duels').select('*').or(pairWith(oppId));if(moved(tok))return;
   const running=(all||[]).some(d=>d.status==='active');
   let h2hMe=0,h2hOp=0,h2hDr=0;(all||[]).forEach(d=>{if(d.status!=='finished')return;if(d.winner===me.id)h2hMe++;else if(d.winner===oppId)h2hOp++;else if(!endedEarly(d))h2hDr++;});
   let ov='';RND.forEach(r=>{if(r.a_correct==null)return;
     const rMy=myRole==='a'?r.a_correct:r.b_correct,rOp=myRole==='a'?r.b_correct:r.a_correct;
     const res=r.winner===me.id?'Won':r.winner?'Lost':'Tied';
-    ov+=`<div class="section-t">${rName(dispNo(r))} · ${res} ${rMy} to ${rOp}</div>`+roundRevealHtml(r);});
+    // each round folded to one line; its questions open on a tap (the reveal has shown them already)
+    ov+=`<details class="rfold"><summary class="section-t">${rName(dispNo(r))} · ${res} ${rMy} to ${rOp}</summary>${roundRevealHtml(r)}</details>`;});
   $top.textContent='Result';
   if(D.status==='finished'){markFinSeen(D.id);if(RND.length)markSeen(Math.max(...RND.map(r=>r.round_no)));}
   const early=endedEarly(D);
@@ -2456,10 +2488,14 @@ async function duelResult(){
     <h2>${early?'Ended early':tie?'Draw!':iWon?'You win!':esc(oppName)+' wins'}</h2>
     <p class="sub">${early?'':tie?`${myW} rounds each<br>`:`${Math.max(myW,opW)} round${Math.max(myW,opW)>1?'s':''} to ${Math.min(myW,opW)}<br>`}${recordText(h2hMe+h2hOp+h2hDr,h2hMe,h2hOp,false,esc(oppName))}</p></div>
     ${ov||'<p class="sub center" style="margin-top:14px">No round was finished in this duel.</p>'}
-    <div class="footer-btn stack"><button class="btn" onclick="rematch()">${running?'Go to your next duel':`Rematch ${esc(oppName)}`}</button>
+    ${running?'':spicyRow(D.spicy!==false)}
+    <div class="footer-btn stack pin"><button class="btn" onclick="rematch()">${running?'Go to your next duel':`Rematch ${esc(oppName)}`}</button>
       <button class="btn ghost" onclick="backToOpponent()">Back</button></div>`;
 }
-function rematch(){return rematchWith({id:oppId,username:oppName},D.spicy!==false);}
+// The Spicy choice for a new duel: filled in as in the last duel, and can be changed here.
+const spicyRow=on=>`<label class="spicy-row mt"><input type="checkbox" id="spicyTog"${on?' checked':''}> <span>Include <b class="l4">Spicy</b> questions</span></label>`;
+const spicyPick=dflt=>{const t=document.getElementById('spicyTog');return t?t.checked:dflt;};
+function rematch(){return rematchWith({id:oppId,username:oppName},spicyPick(D.spicy!==false));}
 
 // ---------- LEADERBOARD ----------
 // The name of the score that says how alike two players answer. One place, so the card on an
@@ -2470,8 +2506,8 @@ const SCORE_NAME='DeepMatch';
 // page and rest only on decided rounds whose reveal has been opened.
 let LB=null;
 async function leaderboard(tab){
-  topRight();spin();
-  await buildOpp();await lbLoad();LB.tab=['friends','twin'].includes(tab)?tab:'knows';lbRender();
+  topRight();const tok=navTok();spin();
+  await buildOpp();await lbLoad();if(moved(tok))return;LB.tab=['friends','twin'].includes(tab)?tab:'knows';lbRender();
 }
 async function lbLoad(){
   const {data:duels}=await sb.from('duels').select('id,a,b,a_name,b_name,status').or(`a.eq.${me.id},b.eq.${me.id}`);
@@ -2676,8 +2712,9 @@ function soloOrder(){
 function soloCardHTML(label){
   if(!STATS||!SOLO_IDS)return '';
   // a choice question when there is one: it can be answered right here with one tap
-  const o=soloOrder(),q=o.find(x=>x.fmt!=='slider')||o[0];if(!q)return '';
-  const head=`<div class="k">About you${q.lvl===4?' · Spicy':''}</div><div class="t">${esc(q.label)}</div>`;
+  // never a Spicy question on Home: anyone looking at the phone can read it
+  const o=soloOrder().filter(x=>x.lvl<4),q=o.find(x=>x.fmt!=='slider')||o[0];if(!q)return '';
+  const head=`<div class="k">About you</div><div class="t">${esc(q.label)}</div>`;
   if(q.fmt==='slider')return `<div class="section-t">${label}</div><div class="solorow solo1" onclick="soloOpen('${q.id}')"><div class="meta">${head}<div class="s">See where everyone stands</div></div><span class="badge solo-go">Answer</span></div>`;
   return `<div class="section-t">${label}</div><div class="solobox"><div class="solorow"><div class="meta">${head}</div></div>
     <div class="chips">${q.options.map((o,v)=>`<button onclick="soloOpen('${q.id}',${v})">${esc(o)}</button>`).join('')}</div>
@@ -2689,7 +2726,7 @@ function soloOpen(qid,v){
   SOLO={list,shown:0,swipes:0,lastTop:0,fr:null,frP:null};
   SOLO.frP=friendsLoad().then(f=>{if(SOLO)SOLO.fr=f;return f;},()=>null);
   clearHash();
-  $top.innerHTML=`<label class="sp"><input type="checkbox" ${soloSpicy()?'checked':''} onchange="soloSpicySet(this.checked)"> Spicy</label>`;
+  $top.innerHTML=`<label class="sp"><input type="checkbox" ${soloSpicy()?'checked':''} onchange="soloSpicySet(this.checked)"> Spicy</label><a class="acct" onclick="SOLO=null;goHome()">Done</a>`;
   screen.innerHTML='<div class="solofeed" id="sfeed"></div>';
   const f=document.getElementById('sfeed');f.addEventListener('scroll',soloScroll,{passive:true});
   soloMore();voteFill();
@@ -2747,7 +2784,8 @@ async function soloPick(k,v){const sl=document.getElementById('ss'+k),q=SOLO&&SO
   if(!sl||!q||sl.classList.contains('done'))return;
   soloShow(k,v);SOLO_IDS.add(q.id);
   const {error}=await sb.from('solo_answers').upsert({user_id:me.id,question_id:q.id,answer:v});
-  if(error)toast('Couldn’t save your answer.');}
+  // not saved: the question is open again, as it was, so nothing looks answered that isn't
+  if(error){SOLO_IDS.delete(q.id);const now=document.getElementById('ss'+k);if(now)now.outerHTML=soloSlide(k);toast('Couldn’t save. Check your connection.');}}
 // Counts per answer (on a scale: per place), the player's own answer included.
 function soloCounts(q,v){const sc=q.fmt==='slider',c=new Array(sc?11:q.options.length).fill(0),s=STATS[q.id]||{};
   for(const a in s){const i=sc?Math.round(a/10):+a;if(i>=0&&i<c.length)c[i]+=s[a];}
@@ -2776,13 +2814,13 @@ function soloFriends(k){const sl=document.getElementById('ss'+k),q=SOLO&&SOLO.li
   const el=document.getElementById('sfr'+k);
   if(!L.length){el.innerHTML=q.lvl<4?row([],'Who would guess this?','Invite a friend, this question first','Invite',`setupLink('${q.id}')`):'';return;}
   el.innerHTML=asked.length
-    ?row(asked,`${esc(asked.join(' and '))} ${asked.length>1?'get':'gets'} it next round`,can.length?'Ask someone else too':'Everyone is asked',can.length?'Ask':'',`askSheet('${q.id}')`)
+    ?row(asked,`${esc(asked.join(' and '))} ${asked.length>1?'get':'gets'} it ${!L.some(x=>x.s.asked&&/^After/.test(x.s.sub))?'next round':asked.length>1?'soon':'after your current round'}`,can.length?'Ask someone else too':'Everyone is asked',can.length?'Ask':'',`askSheet('${q.id}')`)
     :row(can,'What would they say?',can.length>3?can.slice(0,3).join(', ')+', '+(can.length-3)+' more':can.join(', '),'Ask',`askSheet('${q.id}')`);}
 // Friends who can get this question, the one who knows you best first.
 function friendsFor(q){const lb=LB&&LB.uid===me.id?LB.knows.map(x=>x[3]):[];
   return [...new Set([...lb,...OPP.map(g=>g.oid)])].map(o=>OPP.find(g=>g.oid===o)).filter(Boolean).map(g=>({g,s:askState(g,q)})).filter(x=>!x.s.off);}
 function friendRow(q,{g,s}){
-  if(s.asked)return `<div class="duel-row">${spine(g.name)}<div class="meta"><div class="t">${esc(g.name)}</div><div class="s">In your next round</div></div><span class="badge wait">Asked</span></div>`;
+  if(s.asked)return `<div class="duel-row">${spine(g.name)}<div class="meta"><div class="t">${esc(g.name)}</div><div class="s">${s.sub||'In your next round'}</div></div><span class="badge wait">Asked</span></div>`;
   return `<div class="duel-row" onclick="askFriend('${q.id}','${g.oid}')">${spine(g.name)}<div class="meta"><div class="t">${esc(g.name)}</div>${s.sub?`<div class="s">${s.sub}</div>`:''}</div><span class="badge turn">${s.badge}</span></div>`;}
 
 // ---- Ask a friend ------------------------------------------------------------------------
@@ -2799,14 +2837,17 @@ async function friendsLoad(){
   const W={};(pk.data||[]).forEach(p=>W[p.to_user]=p.question_id);
   return {P,W};
 }
+const lastSp=g=>!!(g.duels[0]&&g.duels[0].spicy!==false);
 function askState(g,q){const F=SOLO.fr;
   if(F.P[g.oid]&&F.P[g.oid].has(q.id))return {off:'You’ve had this one together'};
   if(q.lvl===4&&g.active&&g.active.spicy===false)return {off:'Spicy is off in your duel'};
-  if(F.W[g.oid]===q.id)return {asked:true};
-  if(!g.active)return {sub:'Starts a new duel',badge:'Duel',now:true};
+  if(q.lvl===4&&!g.active&&!lastSp(g))return {off:'Spicy was off in your last duel'};
   // Fresh: the next round has not begun (not drawn yet, or drawn and untouched), so the
   // question can still open it. Otherwise it waits for the round after the current one.
-  const c=g.cur,fresh=!c||c.a_correct!=null||untouched(c),last=F.W[g.oid]?'Instead of your last pick':'';
+  const c=g.cur,fresh=!g.active||!c||c.a_correct!=null||untouched(c);
+  if(F.W[g.oid]===q.id)return {asked:true,sub:fresh?'In your next round':'After your current round'};
+  if(!g.active)return {sub:'Starts a new duel',badge:'Duel',now:true};
+  const last=F.W[g.oid]?'Instead of your last pick':'';
   if(!fresh)return {sub:['After your current round',last].filter(Boolean).join(', ').replace(', I',', i'),badge:'Ask'};
   return g.kind==='turn'?{sub:last||'Your next round starts with it',badge:'Play',now:true}:{sub:last,badge:'Ask'};}
 const untouched=r=>['a_self','b_self','a_guesses','b_guesses'].every(k=>!(r[k]||[]).length);
@@ -2830,11 +2871,11 @@ async function askFriend(qid,oid){let g=OPP.find(x=>x.oid===oid);const q=QBYID[q
   const {error}=await sb.from('question_picks').insert({from_user:me.id,to_user:oid,question_id:qid});
   if(error){toast('Couldn’t ask. Try again.');return;}
   if(SOLO.fr)SOLO.fr.W[oid]=qid;
-  if(!g.active){ASKNEW=`New duel with ${g.name}.`;SOLO=null;duelBack='solo';return createDuelWith({id:oid,username:g.name},true,true);}
+  if(!g.active){ASKNEW=`New duel with ${g.name}.`;SOLO=null;duelBack='solo';return createDuelWith({id:oid,username:g.name},lastSp(g),true);}
   // the next round is drawn but nobody has touched it: it is drawn again, with this question
   const c=g.cur,ready=st.now&&(!c||c.a_correct!=null||(untouched(c)&&await redrawWith(g.active,c,qid)));
   if(!ready){SOLO.list.forEach((x,k)=>{if(x.id===qid)soloFriends(k);});toast(st.now||/^After/.test(st.sub)?`${g.name} gets it after your current round. You’ll see their answer there.`:`${g.name} gets it in your next round. You’ll see their answer there.`);return;}
-  ASKNEW=`${g.name} is asked.`;SOLO=null;duelBack='solo';openDuel(g.active.id,true);}
+  ASKNEW=`Asked ${g.name}.`;SOLO=null;duelBack='solo';openDuel(g.active.id,true);}
 // Draws an untouched round again so that a question just asked opens it (same rules as any
 // draw). Only while neither player has answered anything in it; returns whether it worked.
 async function redrawWith(d,r,qid){try{
