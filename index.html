@@ -380,7 +380,7 @@
   .pickline{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--text); margin-bottom:10px;}
   .pickline .spine{width:5px; height:18px; border-radius:99px; flex:0 0 auto;}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+<script src="supabase-2.120.0.js"></script>
 </head>
 <body>
 <div class="phone">
@@ -893,7 +893,6 @@ function twinIn(ids,id){const t=TWIN[id];return !!t&&ids.some(x=>t.has(x));}
 function alike(qid){return !!QBYID[qid]&&!QBYID[qid].pair;}
 function scoreOne(q,guess,actual){if(guess==null||actual==null)return 0;if(q.fmt==='slider'){const d=Math.abs(guess-actual);return d<=15?1:d<=30?0.5:0;}return guess===actual?1:0;}
 function baseUrl(){return location.origin+location.pathname;}
-function dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))));}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),Math.min(6000,1800+m.length*45));} // long enough to read
 function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('Copied.')).catch(()=>toast('Long-press to copy'));else toast('Long-press to copy');}
 function busy(id,on){const b=document.getElementById(id);if(b){b.disabled=on;if(on){b.dataset._t=b.textContent;b.textContent='…';}else if(b.dataset._t)b.textContent=b.dataset._t;}}
@@ -951,25 +950,10 @@ async function init(){
   route();pushSync();updCheck();}
 async function loadMe(user){
   PUSH={ready:null,on:false};VOTES={ready:null,mine:{}};VSAVE={};STATS=null;SOLO_IDS=null;SOLO=null;scoresLoad();
-  const {data}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
+  const {data}=await sb.from('profiles').select('id,username').eq('id',user.id).maybeSingle();
   if(!data){me={id:user.id,username:null,needsProfile:true};return;}
-  const {data:ans}=await sb.from('self_answers').select('question_id').eq('user_id',user.id);
-  me={id:data.id,username:data.username,answered:new Set((ans||[]).map(a=>a.question_id)),mustChangePw:!!data.must_change_pw};
-}
-function validChallenge(ch){return !!ch&&typeof ch.id==='string'&&/^[0-9a-f-]{36}$/i.test(ch.id)&&typeof ch.n==='string'&&!!ch.n&&Array.isArray(ch.q)&&Array.isArray(ch.a)&&ch.q.length===ROUND_Q&&ch.a.length===ROUND_Q&&ch.q.every(id=>QBYID[id]&&!QBYID[id].pair)
-  &&ch.a.every((v,i)=>{const q=QBYID[ch.q[i]];return Number.isInteger(v)&&v>=0&&(q.fmt==='slider'?v<=100:v<q.options.length);});}
-// Invite links read deepquiz.app/#c=David.w31.p39.p58.1.2.75.<id>: the name first, so the
-// link shows who it is from, then the three questions, the three answers and the account
-// id packed into 22 characters. (The first version was one 150-character block.) Links of
-// the old form keep working.
-function idPack(u){const h=u.replace(/-/g,'');let b='';for(let i=0;i<32;i+=2)b+=String.fromCharCode(parseInt(h.substr(i,2),16));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
-function idUnpack(t){let b=t.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';b=atob(b);if(b.length!==16)throw new Error('id');
-  let h='';for(let i=0;i<16;i++)h+=b.charCodeAt(i).toString(16).padStart(2,'0');return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;}
-function linkFor(o){return baseUrl()+'#c='+[encodeURIComponent(o.n),...o.q,...o.a,idPack(o.id)].join('.');}
-function readLink(t){
-  if(t.indexOf('.')<0)return dec(t); // old form
-  const p=t.split('.');if(p.length<8)return null;const e=p.slice(-7);
-  return {n:decodeURIComponent(p.slice(0,-7).join('.')),q:e.slice(0,3),a:e.slice(3,6).map(Number),id:idUnpack(e[6])};
+  const [{data:ans},{data:pw}]=await Promise.all([sb.from('self_answers').select('question_id').eq('user_id',user.id),sb.rpc('must_change_pw')]);
+  me={id:data.id,username:data.username,answered:new Set((ans||[]).map(a=>a.question_id)),mustChangePw:!!pw};
 }
 function route(){
   topRight();
@@ -977,7 +961,8 @@ function route(){
   if(me&&me.needsProfile)return screenUsername();
   if(me&&me.mustChangePw)return passwordScreen(true); // temporary password: nothing else until it is replaced
   const cm=h.match(/^#c=(.+)$/);
-  if(cm){let ch=null;try{ch=readLink(cm[1]);}catch(e){}if(validChallenge(ch))return routeChallenge(ch);}
+  if(cm){const m=cm[1].match(/^([^.]*)\.([A-Za-z0-9_-]{16,})$/);let n='';try{n=decodeURIComponent(m?m[1]:'');}catch(e){}
+    return m?routeChallenge({n,code:m[2]}):linkGone('','old');}
   // Deep links straight into a duel. Nudges send #vs=<sender> (readable in a chat);
   // #d=<duel id> is the older form and keeps working for links already sent.
   const dm=h.match(/^#d=([0-9a-fA-F-]{36})$/), vm=h.match(/^#vs=(.+)$/);
@@ -1063,7 +1048,7 @@ async function doSignup(){
   if(username.length<2)return setErr('Username is too short.');
   if(password.length<6)return setErr('Password must be at least 6 characters.');
   busy('authBtn',true);
-  const {data:ex}=await sb.from('profiles').select('id').eq('username',username).maybeSingle();
+  const {data:ex}=await sb.rpc('login_key_for',{p_name:username});
   if(ex){busy('authBtn',false);return setErr('That username is taken. Try another one.');}
   const email=await emailForUsername(username);
   const {data,error}=await sb.auth.signUp({email,password});
@@ -1082,11 +1067,7 @@ async function doSignup(){
 // with; the display name can then change freely. No login_key (or no column yet)
 // means the display name is still the login name, exactly as before.
 async function loginKeyFor(typed){
-  try{
-    const safe=typed.replace(/[%_\\]/g,c=>'\\'+c);
-    const {data,error}=await sb.from('profiles').select('username,login_key').ilike('username',safe).limit(1);
-    if(!error&&data&&data[0]&&data[0].login_key)return data[0].login_key;
-  }catch(e){}
+  try{const {data}=await sb.rpc('login_key_for',{p_name:typed});if(data)return data;}catch(e){}
   return typed;
 }
 async function signInKey(key,password){return sb.auth.signInWithPassword({email:await emailForUsername(key),password});}
@@ -1185,7 +1166,7 @@ function screenUsername(){
     <input class="field" id="username" maxlength="24" placeholder="Username" autocomplete="off"></div>
     <div class="err" id="autherr"></div><div class="footer-btn"><button class="btn" id="uBtn">Save</button></div>`;
   document.getElementById('uBtn').onclick=async()=>{const u=val('username');setErr('');if(!u)return setErr('Enter a username.');busy('uBtn',true);
-    const {data:ex}=await sb.from('profiles').select('id').eq('username',u).maybeSingle();
+    const {data:ex}=await sb.rpc('login_key_for',{p_name:u});
     if(ex){busy('uBtn',false);return setErr('Taken. Try another one.');}
     const {error}=await sb.from('profiles').insert({id:me.id,username:u});
     if(error){busy('uBtn',false);return setErr(error.message);}
@@ -1515,22 +1496,17 @@ async function challengeScreen(){duelBack='home';
   // for a player (results right under the field), all friends, and the invite link for anyone
   // who is not here yet, where every page has its main button. A friend can be challenged
   // ("Duel", these come first) or has something open already: "Continue" leads right there.
-  const open=g=>friendState(g)!=='duel',all=[...OPP.filter(g=>!open(g)),...OPP.filter(open)],last=lastLink();
+  const open=g=>friendState(g)!=='duel',all=[...OPP.filter(g=>!open(g)),...OPP.filter(open)];
   screen.innerHTML=`<div class="mt"><h2>Challenge a friend</h2></div>
     <div class="search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
       <input class="field" id="usearch" type="search" placeholder="Search by username" aria-label="Search by username" oninput="searchUsers(this.value)" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div id="uresults"></div>
     <div id="ufriends">${all.map(g=>`<div class="duel-row" onclick="friendGo('${g.oid}')">${spine(g.name)}
       <div class="meta"><div class="t">${esc(g.name)}</div><div class="s">${historyText(g)}</div></div>${challengeBadge(g)}</div>`).join('')}</div>
-    <div class="footer-btn stack">${last?`<button class="btn" id="againBtn">Send my invite link</button>
-      <p class="hint" style="margin:-2px 0 2px"><a onclick="setupLink()" style="cursor:pointer;text-decoration:underline">Make a new one</a></p>`
-      :`<button class="btn" onclick="setupLink()">Create my invite link</button>`}
+    <div class="footer-btn stack"><button class="btn" onclick="setupLink()">Invite someone new</button>
       <button class="btn ghost" onclick="goHome()">Back</button></div>`;
-  if(last)document.getElementById('againBtn').onclick=()=>shareLink(last);
 }
-function linkKey(){return 'dq_link_'+me.id;}
-function lastLink(){try{const v=JSON.parse(localStorage.getItem(linkKey())||'null');return v&&v.l&&Date.now()-v.t<30*864e5?v.l:null;}catch(e){return null;}}
-function shareLink(link){const t=`I answered ${ROUND_Q} questions about myself. Can you guess what I said? 👀`;if(navigator.share)navigator.share({title:'DeepQuiz',text:t,url:link}).catch(()=>{});else copyText(t+' '+link);}
+function shareLink(link){const t=`I answered ${ROUND_Q} questions about myself and guessed your answers. Can you guess mine? 👀`;if(navigator.share)navigator.share({title:'DeepQuiz',text:t,url:link}).catch(()=>{});else copyText(t+' '+link);}
 let USEARCH=[],_searchT=null,SU=null;
 async function searchUsers(term){
   term=(term||'').trim();const box=document.getElementById('uresults');if(!box)return;
@@ -1567,25 +1543,32 @@ function challengeConfirm(){
   document.getElementById('chGo').onclick=()=>{const t=document.getElementById('spicyTog'),spicy=!!(t&&t.checked);busy('chGo',true);createDuelWith(u,spicy,true);};
   lastSpicy(u.id).then(v=>{const t=document.getElementById('spicyTog');if(t&&!t.dataset.set)t.checked=v;},()=>{});
 }
+// An invite link is for one person: the sender answers three questions about themself and
+// guesses each one for whoever opens it. Both stay on the server (schema_v19); the link
+// carries a code. The one who opens it plays the whole first round in one go.
 async function setupLink(qid){ // link questions = a first round without Spicy, and fresh for me
   spin();const soft=await recentQuestionsFor(me.id);SOLO=null; // qid: a question asked from Solo comes first
   const ids=drawWith(roundPlan(1,false),qid?[{question_id:qid}]:[],new Set(),soft,false,true);
-  SU={ids,idx:0,answers:[]};
+  SU={ids,idx:0,self:true,answers:[],guesses:[]};
   // The question comes from Solo, answered seconds ago: that answer counts, never asked twice
   // (S1: the player chose to send exactly this question).
   if(qid&&ids[0]===qid){try{const {data}=await sb.from('solo_answers').select('answer').eq('user_id',me.id).eq('question_id',qid).maybeSingle();
-    if(data&&data.answer!=null){SU.answers[0]=data.answer;SU.idx=1;await sb.from('self_answers').upsert({user_id:me.id,question_id:qid,answer:data.answer});if(me.answered)me.answered.add(qid);}}catch(e){}}
-  suRender();if(SU.idx)toast(`Your answer is in. ${SU.ids.length-1} more, then your link.`);}
-function suRender(){const q=QBYID[SU.ids[SU.idx]];SU.await=true;$top.textContent=`Your challenge · ${SU.idx+1}/${SU.ids.length}`;
-  screen.innerHTML=qScreen({q,mode:'self',handler:'su',idx:SU.idx,total:SU.ids.length})
+    if(data&&data.answer!=null){SU.answers[0]=data.answer;SU.self=false;await sb.from('self_answers').upsert({user_id:me.id,question_id:qid,answer:data.answer});if(me.answered)me.answered.add(qid);}}catch(e){}}
+  suRender();if(!SU.self)toast('Your answer is in. Now guess theirs.');}
+function suRender(){const q=QBYID[SU.ids[SU.idx]];SU.await=true;$top.textContent=`Your invite · ${SU.idx+1}/${SU.ids.length}`;
+  screen.innerHTML=qScreen({q,mode:SU.self?'self':'guess',handler:'su',idx:SU.idx,total:SU.ids.length})
     +`<div class="footer-btn"><button class="btn ghost" onclick="SU=null;goHome()">Cancel</button></div>`;}
-async function suAnswer(v){if(!SU||!SU.await)return;SU.await=false;
-  SU.answers[SU.idx]=v;const qid=SU.ids[SU.idx];await sb.from('self_answers').upsert({user_id:me.id,question_id:qid,answer:v});if(me.answered)me.answered.add(qid);
+async function suAnswer(v){if(!SU||!SU.await)return;SU.await=false;const qid=SU.ids[SU.idx];
+  if(SU.self){SU.answers[SU.idx]=v;SU.self=false;await sb.from('self_answers').upsert({user_id:me.id,question_id:qid,answer:v});if(me.answered)me.answered.add(qid);return suRender();}
+  SU.guesses[SU.idx]=v;SU.self=true;
   if(SU.idx<SU.ids.length-1){SU.idx++;suRender();}else linkReady();}
-function linkReady(){const link=linkFor({id:me.id,n:me.username,q:SU.ids,a:SU.answers});$top.textContent='Link ready';
-  try{localStorage.setItem(linkKey(),JSON.stringify({l:link,t:Date.now()}));}catch(e){}
+async function linkReady(){spin();$top.textContent='Your invite';
+  const {data:code,error}=await sb.rpc('invite_create',{p_q:SU.ids,p_self:SU.answers,p_guesses:SU.guesses});
+  if(error||!code){screen.innerHTML=`<div class="mt2 center"><h2>Your link couldn’t be made</h2><p class="sub mt">${/too many/.test(error&&error.message||'')?'That’s enough links for today. Try again tomorrow.':'Check your connection and try again.'}</p></div>
+    <div class="footer-btn stack"><button class="btn" onclick="linkReady()">Try again</button><button class="btn ghost" onclick="SU=null;goHome()">Cancel</button></div>`;return;}
+  const link=baseUrl()+'#c='+encodeURIComponent(me.username)+'.'+code;SU=null;$top.textContent='Link ready';
   screen.innerHTML=`<div class="mt2 center">${big('send')}<h2>Your link is ready</h2>
-    <p class="sub mt">Send it to anyone. They guess your answers. Once they sign up, you guess theirs.</p></div>
+    <p class="sub mt">Send it to one person. They answer the same questions and guess yours. Then you both see how well you know each other.</p></div>
     <div class="linkbox mt">${esc(link)}</div>
     <div class="footer-btn stack"><button class="btn" id="shareBtn2">Share link</button><button class="btn ghost" onclick="goHome()">Done</button></div>`;
   document.getElementById('shareBtn2').onclick=()=>shareLink(link);}
@@ -1677,103 +1660,114 @@ async function createDuelWith(opp,spicy,start){
   // showing a screen with a second start button.
   if(start&&D&&D.id===duel.id&&D.status==='active'&&playRound&&onTurn(roundStage(playRound),myRole))dgStart();
 }
+// The phone's secret for invite links: whoever plays a link first owns it with this key, so
+// they can continue later, and nobody else can play it.
+let INVKEY=null;
+function inviteKey(){if(INVKEY)return INVKEY;try{INVKEY=localStorage.getItem('dq_inv_key');}catch(e){}
+  if(!INVKEY){INVKEY=[...crypto.getRandomValues(new Uint8Array(18))].map(b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('dq_inv_key',INVKEY);}catch(e){}}
+  return INVKEY;}
 async function routeChallenge(ch){
+  spin();const key=inviteKey();
+  const {data:inv,error}=await sb.rpc('invite_open',{p_code:ch.code,p_key:key});
+  if(error){toast('Couldn’t load this link. Check your connection.');return goHome();}
+  if(!inv)return linkGone(ch.n,'gone');
+  const x={code:ch.code,key,n:inv.name,from:inv.from,q:inv.q};
   if(me&&me.username){
-    if(ch.id===me.id){toast('That’s your own link.');return goHome();}
-    spin();
-    const run=await runningWith(ch.id);
-    if(run)return openDuel(run);
-    // Pairs with duel history skip the link taster: its 3 questions were picked without
-    // knowing who opens the link, so they could repeat questions this pair already had
-    // (invariant D5). A regular duel draws with the proper exclusions instead.
-    const {data:hist}=await sb.from('duels').select('id').or(pairWith(ch.id)).limit(1);
-    if(hist&&hist.length){toast(`You and ${ch.n} have played before.`);CH={id:ch.id,username:ch.n};chBack=null;return challengeConfirm();}
-  }
-  guestPlay(ch);
+    if(x.from===me.id){toast('That’s your own link.');return goHome();}
+    const run=await runningWith(x.from);
+    if(inv.claimed&&inv.mine){clearHash();return run?openDuel(run):goHome();}
+    if(!inv.mine)return linkGone(x.n,'taken',x.from);
+    if(run){clearHash();return openDuel(run);}
+    // Pairs with duel history skip the link: its questions were picked without knowing who
+    // opens it, so they could repeat questions this pair already had (invariant D5).
+    const {data:hist}=await sb.from('duels').select('id').or(pairWith(x.from)).limit(1);
+    if(hist&&hist.length){toast(`You and ${x.n} have played before.`);CH={id:x.from,username:x.n};chBack=null;return challengeConfirm();}
+  }else if(!inv.mine)return linkGone(x.n,'taken');
+  else if(inv.claimed){authMode='login';pendingPlayUser=x.n;return authScreen();}
+  guestPlay(x,inv);
 }
+// A link that cannot be played (any more): played by someone else, or of the old kind.
+function linkGone(n,why,from){topRight();clearHash();
+  const t=why==='old'?['This link is from an older version','Ask for a new one, or start a duel yourself.']
+    :why==='gone'?['This link doesn’t work','Ask for a new one, or start a duel yourself.']
+    :['This link was already played',`Each invite link is for one person. You can still challenge ${esc(n)}.`];
+  const go=me&&me.username?(from?`<button class="btn" onclick="CH={id:'${from}',username:'${esc(n)}'};chBack=null;challengeConfirm()">Challenge ${esc(n)}</button>`:`<button class="btn" onclick="challengeScreen()">Challenge a friend</button>`)
+    :`<button class="btn" onclick="authMode='signup';authScreen()">Create my account</button>`;
+  screen.innerHTML=`<div class="mt2 center"><h2>${t[0]}</h2><p class="sub mt">${t[1]}</p></div>
+    <div class="footer-btn stack">${go}<button class="btn ghost" onclick="goHome()">${me&&me.username?'Back':'Log in'}</button></div>`;}
 
-// ---------- GUEST ROUND 1 (play via link, no account yet) ----------
-// Guest answers persist in localStorage: reopening the link resumes (or shows the final
-// score) instead of replaying. Without this, a guest could replay round 1 after seeing
-// the answers in the feedback and start the real duel with a perfect score (invariant I3).
-function gpKey(ch){return 'dq_gp_'+ch.id+'_'+ch.q.join('.');}
-function gpSave(){try{localStorage.setItem(gpKey(GP.ch),JSON.stringify({s:GP.selfA,g:GP.guesses}));}catch(e){}}
-function gpLoad(ch){try{return JSON.parse(localStorage.getItem(gpKey(ch))||'null');}catch(e){return null;}}
-function guestPlay(ch){
-  const saved=gpLoad(ch);
-  GP={ch,idx:0,phase:'self',selfA:saved&&saved.s?saved.s.slice():[],guesses:saved&&saved.g?saved.g.slice():[],fb:null};
-  if(GP.guesses.length>=ROUND_Q)return gpResult(); // this link was already played: straight to the score
-  const s=GP.selfA.length,g=GP.guesses.length;
-  if(s>g){GP.idx=g;GP.phase='guess';}else{GP.idx=s;GP.phase='self';}
-  if(GP.idx>0||GP.phase==='guess'){topRight();return gpRender();} // resume mid-round, skip the intro
-  topRight();
-  screen.innerHTML=`<div class="mt2 center">${big('berg')}<h2><span style="color:var(--accent)">${esc(ch.n)}</span> challenged you</h2>
-    <p class="sub mt">${ROUND_Q} questions. You answer each one for <b>yourself</b>, then guess what <b>${esc(ch.n)}</b> said.</p></div>
+// ---------- GUEST ROUND 1 (play via link, no account needed) ----------
+// Each answer and guess goes to the server before the sender's answer comes back
+// (invite_step), so a question can't be played again once its answer is known (I3).
+// Reopening the link continues where it stopped.
+function guestPlay(x,inv){
+  GP={...x,idx:0,phase:'self',selfA:(inv.self||[]).slice(),guesses:(inv.guesses||[]).slice(),answers:(inv.answers||[]).slice(),their:inv.their||null,fb:null};
+  if(GP.guesses.length>=ROUND_Q)return gpDone(); // this link was already played here: on to the result
+  GP.idx=GP.guesses.length;GP.selfA.length=GP.idx;
+  topRight();if(GP.idx>0)return gpRender(); // continue mid-round, skip the intro
+  screen.innerHTML=`<div class="mt2 center">${big('berg')}<h2><span style="color:var(--accent)">${esc(x.n)}</span> challenged you</h2>
+    <p class="sub mt">${ROUND_Q} questions. You answer each one for <b>yourself</b>, then guess what <b>${esc(x.n)}</b> said. ${esc(x.n)} has already guessed your answers.</p></div>
     <div class="footer-btn"><button class="btn" onclick="gpRender()">Play</button>${me&&me.username?'':'<p class="hint">No account needed.</p>'}</div>`;
 }
 function gpRender(){
-  const q=QBYID[GP.ch.q[GP.idx]];
+  const q=QBYID[GP.q[GP.idx]];
   $top.textContent=`Round 1 · ${GP.idx+1}/${ROUND_Q}`;
   if(GP.fb){
     GP.await={k:'fb'};
-    screen.innerHTML=`${fbHTML(q,GP.fb.guess,GP.fb.actual,GP.ch.n,GP.idx,gpTally())}
-      <div class="footer-btn pin"><button class="btn" onclick="gpFbNext()">${GP.idx<ROUND_Q-1?'Next question':'See my score'}</button></div>`;
+    screen.innerHTML=`${fbHTML(q,GP.fb.guess,GP.fb.actual,GP.n,GP.idx,gpTally())}
+      <div class="footer-btn pin"><button class="btn" onclick="gpFbNext()">${GP.idx<ROUND_Q-1?'Next question':'See the round'}</button></div>`;
     cheer(scoreOne(q,GP.fb.guess,GP.fb.actual));
     return;
   }
   const self=GP.phase==='self';
   GP.await={k:self?'self':'guess'};
-  screen.innerHTML=qScreen({q,mode:self?'self':'guess',name:GP.ch.n,handler:self?'gpself':'gpguess',idx:GP.idx,total:ROUND_Q,res:gpTally()});
+  screen.innerHTML=qScreen({q,mode:self?'self':'guess',name:GP.n,handler:self?'gpself':'gpguess',idx:GP.idx,total:ROUND_Q,res:gpTally()});
 }
-function gpTally(){return GP.guesses.map((g,i)=>scoreOne(QBYID[GP.ch.q[i]],g,GP.ch.a[i]));}
+function gpTally(){return GP.guesses.map((g,i)=>scoreOne(QBYID[GP.q[i]],g,GP.answers[i]));}
 function gpSelf(v){if(!GP||!GP.await||GP.await.k!=='self')return;GP.await=null;
-  GP.selfA[GP.idx]=v;gpSave();GP.phase='guess';gpRender();}
-function gpGuess(v){if(!GP||!GP.await||GP.await.k!=='guess')return;GP.await=null;
-  GP.guesses[GP.idx]=v;gpSave();GP.fb={guess:v,actual:GP.ch.a[GP.idx]};gpRender();}
+  GP.selfA[GP.idx]=v;GP.phase='guess';gpRender();}
+async function gpGuess(v){if(!GP||!GP.await||GP.await.k!=='guess')return;GP.await=null;
+  const {data,error}=await sb.rpc('invite_step',{p_code:GP.code,p_key:GP.key,p_self:GP.selfA[GP.idx],p_guess:v});
+  if(error){if(/already played/.test(error.message))return linkGone(GP.n,'taken',me&&me.username?GP.from:null);
+    toast('Couldn’t save. Check your connection.');return gpRender();}
+  GP.guesses[GP.idx]=v;GP.answers[GP.idx]=data.answer;if(data.their)GP.their=data.their;
+  GP.fb={guess:v,actual:data.answer};gpRender();}
 function gpFbNext(){if(!GP||!GP.await||GP.await.k!=='fb')return;GP.await=null;
   GP.fb=null;
   if(GP.idx<ROUND_Q-1){GP.idx++;GP.phase='self';gpRender();}
-  else gpResult();
+  else gpDone();
 }
-async function gpResult(){
-  const ch=GP.ch;let c=0;ch.q.forEach((qid,i)=>{c+=scoreOne(QBYID[qid],GP.guesses[i],ch.a[i]);});
-  const ov=ch.q.map((qid,i)=>{const q=QBYID[qid],s=scoreOne(q,GP.guesses[i],ch.a[i]);
-    return `<div class="rq"><div class="q">${esc(q.label)}</div><div class="tiles">${tile('them',esc(ch.n),answerText(q,ch.a[i],[ch.n,'You']),s,'You',answerText(q,GP.guesses[i],[ch.n,'You']))}</div></div>`;}).join('');
-  pendingChallenge={creatorId:ch.id,creatorName:ch.n,qids:ch.q.slice(),creatorSelf:ch.a.slice(),guestSelf:GP.selfA.slice(),guestGuesses:GP.guesses.slice()};
-  const loggedIn=me&&me.username;if(!loggedIn){pendingPlayUser=ch.n;authMode='signup';}
-  // Logged in: the round is saved and sent right away, never behind an extra button.
-  let sent=null;if(loggedIn){spin();sent=await saveChallenge();GP.go=sent.go;}
+// The round is played. Logged in: it becomes the first round of the duel at once. Otherwise
+// the scores both ways, and an account to keep the duel going.
+function gpDone(){
+  pendingChallenge={code:GP.code,key:GP.key,n:GP.n,from:GP.from};
+  if(me&&me.username)return finalizeChallenge();
+  pendingPlayUser=GP.n;authMode='signup';
+  const c=gpTally().reduce((a,b)=>a+b,0),t=GP.their?GP.q.reduce((a,qid,i)=>a+scoreOne(QBYID[qid],GP.their[i],GP.selfA[i]),0):null;
+  const ov=GP.q.map((qid,i)=>{const q=QBYID[qid];
+    return `<div class="rq"><div class="q">${esc(q.label)}</div><div class="tiles">${tile('them',esc(GP.n),answerText(q,GP.answers[i],[GP.n,'You']),scoreOne(q,GP.guesses[i],GP.answers[i]),'You',answerText(q,GP.guesses[i],[GP.n,'You']))}
+      ${GP.their&&GP.selfA[i]!=null?tile('me','You',answerText(q,GP.selfA[i],['You',GP.n]),scoreOne(q,GP.their[i],GP.selfA[i]),esc(GP.n),answerText(q,GP.their[i],['You',GP.n])):''}</div></div>`;}).join('');
   $top.textContent='Round 1';
-  screen.innerHTML=`<div class="center mt"><div class="bigmark">${ch.q.map((qid,i)=>{const s=scoreOne(QBYID[qid],GP.guesses[i],ch.a[i]);return mark(s>=1?'hit':s>0?'half':'miss',44);}).join('')}</div><h2>${c} of ${ROUND_Q} right<br>about ${esc(ch.n)}</h2>
-    <p class="sub">${sent?(sent.sent?`Your answers are on their way. Now ${esc(ch.n)} guesses them. First to win two rounds wins.`:sent.failed?'Your round couldn’t be saved yet. Check your connection and try again.':''):'Create an account to keep the duel going. First to win two rounds wins.'}</p></div>
-    <div class="section-t">Your guesses</div>${ov}
-    <div class="footer-btn pin"><button class="btn" onclick="${loggedIn?'GP.go()':'authScreen()'}">${loggedIn?(sent.failed?'Try again':'Continue'):'Create my account'}</button></div>`;
+  screen.innerHTML=`<div class="center mt"><div class="bigmark">${GP.q.map((qid,i)=>{const s=scoreOne(QBYID[qid],GP.guesses[i],GP.answers[i]);return mark(s>=1?'hit':s>0?'half':'miss',44);}).join('')}</div><h2>${c} of ${ROUND_Q} right<br>about ${esc(GP.n)}</h2>
+    <p class="sub">${t!=null?`${esc(GP.n)} got ${t} of ${ROUND_Q} right about you. `:''}Create an account to keep the duel going. First to win two rounds wins.</p></div>
+    ${ov}
+    <div class="footer-btn pin"><button class="btn" onclick="authScreen()">Create my account</button></div>`;
 }
-async function finalizeChallenge(){spin();(await saveChallenge()).go();}
-// Saves a played invite link as the first round of a new duel and tells the creator.
-// Returns { sent, go }: whether it was saved and sent, and where to go next.
-async function saveChallenge(){
-  const pc=pendingChallenge;pendingChallenge=null;pendingPlayUser=null;
-  // The link was played before logging in, so only now is it known who played it. The
-  // link's questions may only seed a round for two people who have never played (I4).
-  if(pc.creatorId===me.id)return {go:()=>{toast('That’s your own link.');home();}};
-  const {data:prev}=await sb.from('duels').select('id,status,a').or(pairWith(pc.creatorId)).order('updated_at',{ascending:false});
-  const running=(prev||[]).find(d=>d.status==='active');
-  // a duel this link started before, whose round could not be saved then: the round goes into it now
-  let empty=null;if(running&&prev.length===1&&running.a===me.id){const {data:rr}=await sb.from('rounds_view').select('id').eq('duel_id',running.id).limit(1);if(rr&&!rr.length)empty=running;}
-  if(running&&!empty)return {go:()=>{toast(`You already have a duel running with ${pc.creatorName}.`);duelBack='home';openDuel(running.id);}};
-  if(prev&&prev.length&&!empty)return {go:()=>{toast(`You two have played before, so the link round doesn’t count.`);CH={id:pc.creatorId,username:pc.creatorName};chBack=null;challengeConfirm();}};
-  const failed={failed:true,go:()=>gpResult()}; // the played round stays here, to try again
-  let duel=empty;
-  if(!duel){const {data,error}=await sb.from('duels').insert({a:me.id,b:pc.creatorId,a_name:me.username,b_name:pc.creatorName,spicy:false}).select().single();if(error)return failed;duel=data;}
-  const {error:rErr}=await sb.from('rounds').insert({duel_id:duel.id,round_no:1,question_ids:pc.qids,a_self:pc.guestSelf,a_guesses:pc.guestGuesses,b_self:pc.creatorSelf});
-  if(rErr)return failed;
-  flag('dq_live_'+duel.id+'_1_'+me.id,true); // the guest has already seen their guesses answered
-  const ups=pc.qids.map((qid,i)=>({user_id:me.id,question_id:qid,answer:pc.guestSelf[i]}));
-  await sb.from('self_answers').upsert(ups);if(me.answered)pc.qids.forEach(q=>me.answered.add(q));
-  tellOpponent(duel.id);
-  return {sent:true,go:async()=>{duelBack='home';await openDuel(duel.id);
-    if(D&&D.id===duel.id&&D.status==='active'&&playRound&&!onTurn(roundStage(playRound),myRole))duelWaiting(playRound);}};
+// The server makes the played link round 1 of a new duel (invite_claim): only for two people
+// who have never played (I4), and only for the one who played it.
+async function finalizeChallenge(){
+  const pc=pendingChallenge;pendingPlayUser=null;spin();
+  if(pc.from===me.id){pendingChallenge=null;toast('That’s your own link.');return goHome();}
+  const {data:did,error}=await sb.rpc('invite_claim',{p_code:pc.code,p_key:pc.key});
+  if(error){const m=error.message||'';
+    if(/played before|already claimed/.test(m)){pendingChallenge=null;const run=await runningWith(pc.from);clearHash();
+      if(run)return openDuel(run);
+      toast(`You two have played before, so the link round doesn’t count.`);CH={id:pc.from,username:pc.n};chBack=null;return challengeConfirm();}
+    screen.innerHTML=`<div class="mt2 center"><h2>Your round couldn’t be saved yet</h2><p class="sub mt">Check your connection and try again.</p></div>
+      <div class="footer-btn"><button class="btn" onclick="finalizeChallenge()">Try again</button></div>`;return;}
+  pendingChallenge=null;GP=null;clearHash();
+  flag('dq_live_'+did+'_1_'+me.id,true); // their guesses were answered one by one already
+  tellOpponent(did);duelBack='home';openDuel(did);
 }
 
 // ---------- DUEL ----------
@@ -2200,7 +2194,7 @@ function shareQuestion(qid){const q=QBYID[qid];if(!q)return;shareCount(qid,'ques
   shareOut(`DeepQuiz just asked me: “${q.label}” 👀 Would you dare to answer? ${baseUrl()}`);}
 // quote straight from the feedback screen (works in duels and in the guest round)
 function shareFb(qid,v){const q=QBYID[qid];if(!q)return;shareCount(qid,'answer');
-  const n=(DG&&DG.fb)?oppName:(GP&&GP.ch?GP.ch.n:'');
+  const n=(DG&&DG.fb)?oppName:(GP?GP.n:'');
   shareOut(`${n}’s answer to “${q.label}”: “${answerText(q,v,[n,me&&me.username||'me'])}” 👀 ${baseUrl()}`);}
 // gentle, dismissible "add to home screen" hint (PWA). Android gets the real install
 // prompt (captured via beforeinstallprompt); iOS only allows the manual Share-menu way.
@@ -2605,7 +2599,7 @@ function cheer(points){if(points<1)return;try{if(navigator.vibrate)navigator.vib
 function qScreen({q,mode,name,handler,idx,total,res,later,picked}){
   return `<div class="qmode ${mode} ask${q.fmt==='slider'?' sl':''}">${progHTML(idx,total,res)}<div class="qsp" style="flex-grow:4"></div>
       ${picked?`<div class="pickline">${spine(picked==='You'?me.username:picked)}${picked==='You'?'You asked this':esc(picked)+' asked you this'}</div>`:''}
-      <div class="qlabel">${mode==='self'?(q.pair?'Your answer':'About you'):`Guess ${esc(name)}’s answer`}</div>
+      <div class="qlabel">${mode==='self'?(q.pair?'Your answer':'About you'):name?`Guess ${esc(name)}’s answer`:'Guess their answer'}</div>
       <div class="qtext">${esc(q.label)}</div>
       <div id="body" class="qbody">${inputHTML(q,handler,mode,name)}</div>
       ${later?`<div class="qlater">You see ${esc(name)}’s answer once they have played.</div>`:''}
@@ -2634,7 +2628,7 @@ function inputHTML(q,h,mode,name){
       <div class="sld-line"><div class="sld-fill" id="sldf"></div></div>
       ${[0,10,20,30,40,50,60,70,80,90,100].map(v=>`<i style="left:${v}%"></i>`).join('')}<div class="sld-knob" id="sldk"></div></div>
     <div class="sld-ends"><span id="sldl">${esc(e2[0])}</span><span id="sldr">${esc(e2[1])}</span></div></div>
-    <div class="scale-cap ask" id="sldv">${mode==='guess'?`Slide to where you think ${esc(name)} is.`:'Slide to where you are.'}</div>
+    <div class="scale-cap ask" id="sldv">${mode!=='guess'?'Slide to where you are.':name?`Slide to where you think ${esc(name)} is.`:'Slide to where you think they are.'}</div>
     <div class="qsp" style="flex-grow:1"></div><button class="btn" id="sldgo" disabled onclick="onSlider('${h}')">Continue</button>`;
 }
 let SCALE=null, PICKING=false;
